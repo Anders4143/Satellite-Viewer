@@ -1,0 +1,34 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+	 {
+	  "type": "cppbuild",
+	  "label": "C/C++: clang++ build active file",
+	  "command": "/usr/bin/clang++",
+	  "args": [
+		"-std=c++17",
+		"-fdiagnostics-color=always",
+		"-Wall",
+		"-g",
+		"-I${workspaceFolder}/dependencies/include",
+		"-L${workspaceFolder}/dependencies/library",
+		"${workspaceFolder}/dependencies/library_src/glad/glad.c",
+		"${workspaceFolder}/main.cpp",
+		"${workspaceFolder}/dependencies/library/libglfw.3.4.dylib",
+		"-o",
+		"${workspaceFolder}/app",
+		"-framework",
+		"OpenGL"
+	],
+	  "options": {
+	   "cwd": "${fileDirname}"
+	  },
+	  "problemMatcher": ["$gcc"],
+	  "group": {
+	   "kind": "build",
+	   "isDefault": true
+	  },
+	  "detail": "compiler: /usr/bin/clang++"
+	 }
+	]
+}
