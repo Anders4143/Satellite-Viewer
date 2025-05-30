@@ -14,6 +14,7 @@
 		"-L${workspaceFolder}/dependencies/library",
 		"${workspaceFolder}/dependencies/library_src/glad/glad.c",
 		"${workspaceFolder}/dependencies/library_src/my_libraries/lib.cpp",
+		"${workspaceFolder}/dependencies/library_src/shader/shader.cpp",
 		"${workspaceFolder}/main.cpp",
 		"${workspaceFolder}/dependencies/library/libglfw.3.4.dylib",
 		"-o",
