@@ -11,24 +11,24 @@ Circle::Circle(float xPos, float yPos, float radius, int steps)
 
     float angle = (2*M_PI)/(float)steps;
 
-    float xPrev = xPos;
-    float yPrev = yPos - radius;
+    float xPrev = 0.0f;
+    float yPrev = -radius;
 
     for(int i = 0; i < steps; i++)
     {
-        float xNew = radius * sin(angle*(i+1));
-        float yNew = -radius * cos(angle*(i+1));
+        float xNew =  radius * sin(angle*(i+1));
+        float yNew =  -radius * cos(angle*(i+1));
         
-        circle_vec.push_back(0.0f);
-        circle_vec.push_back(0.0f);
-        circle_vec.push_back(0.0f);
-
-        circle_vec.push_back(xPrev);
-        circle_vec.push_back(yPrev);
+        circle_vec.push_back(xPos);
+        circle_vec.push_back(yPos);
         circle_vec.push_back(0.0f);
 
-        circle_vec.push_back(xNew);
-        circle_vec.push_back(yNew);
+        circle_vec.push_back(xPrev + xPos);
+        circle_vec.push_back(yPrev + yPos);
+        circle_vec.push_back(0.0f);
+
+        circle_vec.push_back(xNew + xPos);
+        circle_vec.push_back(yNew + yPos);
         circle_vec.push_back(0.0f);
 
         xPrev = xNew;

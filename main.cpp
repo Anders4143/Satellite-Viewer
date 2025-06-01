@@ -2,6 +2,7 @@
 #include <GLFW/glfw3.h>
 #include <my_libraries/lib.h>
 #include <my_libraries/circle.h>
+#include <my_libraries/triangle.h>
 #include <shader/shader.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -106,7 +107,8 @@ int main()
 
     //Shader ourShader1("shaders/shader.vs", "shaders/shader1.fs");
     Shader ourShader("shaders/shader.vs", "shaders/shader2.fs");
-    Circle myCircle(0.0f, 0.0f, 0.2f, 20);
+    Circle myCircle(-0.5f, 0.0f, 0.3f, 20);
+    Triangle myTriangle(0.5f, 0.0f, 0.3f);
 
     //uncomment to draw in wirefram polygons
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
@@ -125,17 +127,11 @@ int main()
         // draw triangles
         // use shader program
         ourShader.use();
-
-        // object will now move in a circular motion
-        float timeValue = glfwGetTime();
-        float xOffSetValue = sin(timeValue)/2;
-        float yOffSetValue = cos(timeValue)/2;
-        ourShader.setFloat("xOffset", xOffSetValue);
-        ourShader.setFloat("yOffset", yOffSetValue);
-
-        //glBindVertexArray(VAO);
-        //glDrawArrays(GL_TRIANGLE_FAN, 0, steps*3);
         myCircle.Draw();
+
+        ourShader.use();
+        myTriangle.Draw();
+
 
         //check and call evenet and then swap buffers
         glfwSwapBuffers(window);
