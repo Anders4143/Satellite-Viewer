@@ -64,6 +64,8 @@
         "format": "cpp",
         "ostream": "cpp",
         "thread": "cpp",
-        "cinttypes": "cpp"
+        "cinttypes": "cpp",
+        "__split_buffer": "cpp",
+        "deque": "cpp"
     }
 }
