@@ -30,7 +30,7 @@ Triangle::Triangle(float xPos, float yPos, float cntd_dist)
     glGenVertexArrays(1, &this->VAO);
     glGenBuffers(1, &this->VBO);
 
-    glBindVertexArray(Triangle::VAO);
+    glBindVertexArray(this->VAO);
     glBindBuffer(GL_ARRAY_BUFFER, this->VBO);
     glBufferData(GL_ARRAY_BUFFER, triangle_vec.size() * sizeof(float), triangle_vec.data(), GL_STATIC_DRAW);
 

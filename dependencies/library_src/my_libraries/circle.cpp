@@ -38,7 +38,7 @@ Circle::Circle(float xPos, float yPos, float radius, int steps)
     glGenVertexArrays(1, &this->VAO);
     glGenBuffers(1, &this->VBO);
 
-    glBindVertexArray(Circle::VAO);
+    glBindVertexArray(this->VAO);
     glBindBuffer(GL_ARRAY_BUFFER, this->VBO);
     glBufferData(GL_ARRAY_BUFFER, circle_vec.size() * sizeof(float), circle_vec.data(), GL_STATIC_DRAW);
 

@@ -42,73 +42,40 @@ int main()
         return -1;
     }
 
-    //glViewport(0, 0, 800, 600);
+    // drawing a triangle from scratch
 
-//--------------drawing the triangle----------
-
-    //----------------vertex input--------------------
-    //2 triangles
-    //float firstTriangle[] = {
-    //    -0.9f, -0.5f, 0.0f,  // left 
-    //    -0.0f, -0.5f, 0.0f,  // right
-    //    -0.45f, 0.5f, 0.0f,  // top 
-    //};
-    
-    /*float myTriangle[] = { //raindbow triangle
-        // positions        //colors
-       -0.5f, -0.5f, 0.0f,  1.0f, 0.0f, 0.0f,      // left
-        0.5f, -0.5f, 0.0f,  0.0f, 1.0f, 0.0f,      // right
-        0.0f,  0.5f, 0.0f,  0.0f, 0.0f, 1.0f       // top 
-    };*
-    
-    //rectangle 2
     float vertices[] = {
-        0.5f,  0.5f, 0.0f,
-        0.5f, -0.5f, 0.0f,
-       -0.5f, -0.5f, 0.0f,
-       -0.5f,  0.5f, 0.0f
+    // positions         // colors
+     0.5f, -0.5f, 0.0f,  1.0f, 0.0f, 0.0f,   // bottom right
+    -0.5f, -0.5f, 0.0f,  0.0f, 1.0f, 0.0f,   // bottom left
+     0.0f,  0.5f, 0.0f,  0.0f, 0.0f, 1.0f    // top 
     };
 
-    unsigned int indices[] = {
-        0, 1, 3, 
-        1, 2, 3
-    };*/
+    unsigned int VAO, VBO;
+    glGenVertexArrays(1, &VAO);
+    glGenBuffers(1, &VBO);
 
-    //unsigned int VBO, VAO;//, EBO; //vertex buffer object
-    //glGenVertexArrays(1, &VAO);
-    //glGenBuffers(1, &VBO);
+    glBindVertexArray(VAO);
 
-    //glBindVertexArray(VAO);
-    //glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    //glBufferData(GL_ARRAY_BUFFER, circle_vec.size() * sizeof(float), circle_vec.data(), GL_STATIC_DRAW);
-    /* that 4th parameter how the gpu will manage the given data
-    * GL_STREAM_DRAW: set only once and use by gpu only a few time
-    * GL_STATIC_DRAW: the data is set only once and used many times
-    * GL_DYNAMIC_DRAW: the data is chnaged a lot and used mnay times
-    */
-    //glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
-    //glEnableVertexAttribArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
-    //glVertexAttribPointer(1 , 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)(3*sizeof(float)));
-    //glEnableVertexAttribArray(1);
+    // position attribute
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+    // color attribute
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3* sizeof(float)));
+    glEnableVertexAttribArray(1);
 
-    //glGenBuffers(1, &EBO);
-    //glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    //glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
-   
+    Shader rainbowShader("shaders/rainbow.vs", "shaders/rainbow.fs");
 
-    //--------------linking vertex attributes-----------------
-    //this is now done on lines 117-131
 
-    //in the verticies array. items are stored sequentially
-    //in the array. you must tell gl how to handle the vertices
-
-    //---------------------------------------------------------
-
-    //Shader ourShader1("shaders/shader.vs", "shaders/shader1.fs");
-    Shader ourShader("shaders/shader.vs", "shaders/shader2.fs");
-    Circle myCircle(-0.5f, 0.0f, 0.3f, 20);
-    Triangle myTriangle(0.5f, 0.0f, 0.3f);
+    // look at shader and triangle circle classes for how to dfine VBO, VAO 
+    // also refer back to the documentation on what everything does
+    /*Shader circleShader("shaders/shader2.vs", "shaders/shader2.fs");
+    Shader triangleShader("shaders/shader1.vs", "shaders/shader1.fs");
+    Circle myCircle(00.0f, 0.0f, 0.3f, 20);
+    Triangle myTriangle(0.0f, 0.0f, 0.3f);*/
 
     //uncomment to draw in wirefram polygons
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
@@ -126,11 +93,23 @@ int main()
 
         // draw triangles
         // use shader program
-        ourShader.use();
+        /*circleShader.use();
+        float timeValue = glfwGetTime();
+        float xOffSetValue = sin(timeValue)/2;
+        circleShader.setFloat("xOffset", xOffSetValue);
+        circleShader.setFloat("yOffset", 0.0f);
         myCircle.Draw();
 
-        ourShader.use();
-        myTriangle.Draw();
+        triangleShader.use();
+        float yOffSetValue = cos(timeValue)/2;
+        triangleShader.setFloat("xOffset", 0.0f);
+        triangleShader.setFloat("yOffset", yOffSetValue);
+        myTriangle.Draw();*/
+
+        rainbowShader.use();
+        glBindVertexArray(VAO);
+        glDrawArrays(GL_TRIANGLES,0, 3);
+        
 
 
         //check and call evenet and then swap buffers
@@ -138,8 +117,8 @@ int main()
         glfwPollEvents();
     }
 
-    //glDeleteVertexArrays(1, &VAO);
-    //glDeleteBuffers(1, &VBO);
+    glDeleteVertexArrays(1, &VAO);
+    glDeleteBuffers(1, &VBO);
     //glDeleteBuffers(1, &EBO);
 
     glfwTerminate();
