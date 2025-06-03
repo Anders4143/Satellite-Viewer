@@ -161,6 +161,13 @@ int main()
     glUniform1i(glGetUniformLocation(rainbowShader.ID, "texture1"), 0);
     rainbowShader.setInt("texture2", 1);
 
+    // setting up transformations (trans 2 is done in the render loop line: 207)
+    // trans 1
+    // scales container by 0.5 and rotates it 90 degrees around the z-axis
+    //glm::mat4 trans = glm::mat4(1.0f);
+    //trans = glm::rotate(trans, glm::radians(90.0f), glm::vec3(0.0, 0.0, 1.0));
+    //trans = glm::scale(trans, glm::vec3(0.5, 0.5, 0.5));
+
     //render loop
     //-----------
     while(!glfwWindowShouldClose(window))
@@ -195,6 +202,17 @@ int main()
         glBindTexture(GL_TEXTURE_2D, texture2);
         // use shader
         rainbowShader.use();
+
+        // matrix transformation
+        // trans 2
+        // postionts container to the bottom right and spins it
+        glm::mat4 trans = glm::mat4(1.0f);
+        trans = glm::translate(trans, glm::vec3(0.5f, -0.5f, 0.0f));
+        trans = glm::rotate(trans, (float)glfwGetTime(), glm::vec3(0.0f, 0.0f, 1.0f));
+
+        unsigned int transformLoc = glGetUniformLocation(rainbowShader.ID, "transform");
+        glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
+
         //setting mixValue uniform
         rainbowShader.setFloat("mixValue",mixValue);
 
