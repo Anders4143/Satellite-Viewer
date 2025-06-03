@@ -12,4 +12,8 @@ void processInput(GLFWwindow *window)
     {
         glfwSetWindowShouldClose(window, true);
     }
+
+    if(glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS){
+        
+    };
 }
