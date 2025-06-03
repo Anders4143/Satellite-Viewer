@@ -49,3 +49,11 @@ void main()
     - the vertex shader allways takes and input from the vertex data
         - layout (location = 0) in vec3 aPos;
 
+### uniforms
+- pass data from out application (CPU) to the shaders (GPU)
+- gloabl varibale and can be accessed from any shader in a shader program
+- declared just like ins and outs but used the keyword uniform 
+    - i.e. uniform vec4 ourColor;
+
+
+
