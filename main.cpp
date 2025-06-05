@@ -49,7 +49,7 @@ int main()
     }
 
     // creating shader program
-    Shader rainbowShader("resources/shaders/rainbow.vs", "resources/shaders/rainbow.fs");
+    
     
     
     // drawing a triangle from scratch
@@ -73,17 +73,18 @@ int main()
         1, 2, 3    // second triangle
     };  
 
-    unsigned int VAO, VBO, EBO;
-    glGenVertexArrays(1, &VAO);
-    glGenBuffers(1, &VBO);
-    glGenBuffers(1, &EBO);
-    
-    glBindVertexArray(VAO);
+    unsigned int VAOs[2], VBOs[2], EBOs[2];
+    glGenVertexArrays(2, VAOs);
+    glGenBuffers(2, VBOs);
+    glGenBuffers(2, EBOs);
 
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    // object  1
+    glBindVertexArray(VAOs[0]);
+
+    glBindBuffer(GL_ARRAY_BUFFER, VBOs[0]);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBOs[0]);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
     // position attribute
@@ -92,7 +93,25 @@ int main()
     // color attribute
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3* sizeof(float)));
     glEnableVertexAttribArray(1);
+    // texture attribute
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));
+    glEnableVertexAttribArray(2);
 
+    // object 2
+    glBindVertexArray(VAOs[1]);
+
+    glBindBuffer(GL_ARRAY_BUFFER, VBOs[1]);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBOs[1]);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+
+    // position attribute
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+    // color attribute
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3* sizeof(float)));
+    glEnableVertexAttribArray(1);
     // texture attribute
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));
     glEnableVertexAttribArray(2);
@@ -157,9 +176,15 @@ int main()
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
     // using sharder program
-    rainbowShader.use();
-    glUniform1i(glGetUniformLocation(rainbowShader.ID, "texture1"), 0);
-    rainbowShader.setInt("texture2", 1);
+    Shader rainbowShader1("resources/shaders/rainbow.vs", "resources/shaders/rainbow.fs");
+    rainbowShader1.use();
+    glUniform1i(glGetUniformLocation(rainbowShader1.ID, "texture1"), 0);
+    rainbowShader1.setInt("texture2", 1);
+
+    Shader rainbowShader2("resources/shaders/rainbow.vs", "resources/shaders/rainbow.fs");
+    rainbowShader2.use();
+    glUniform1i(glGetUniformLocation(rainbowShader2.ID, "texture1"), 0);
+    rainbowShader2.setInt("texture2", 1);
 
     // setting up transformations (trans 2 is done in the render loop line: 207)
     // trans 1
@@ -201,7 +226,7 @@ int main()
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, texture2);
         // use shader
-        rainbowShader.use();
+        rainbowShader1.use();
 
         // matrix transformation
         // trans 2
@@ -210,15 +235,32 @@ int main()
         trans = glm::translate(trans, glm::vec3(0.5f, -0.5f, 0.0f));
         trans = glm::rotate(trans, (float)glfwGetTime(), glm::vec3(0.0f, 0.0f, 1.0f));
 
-        unsigned int transformLoc = glGetUniformLocation(rainbowShader.ID, "transform");
+        unsigned int transformLoc = glGetUniformLocation(rainbowShader1.ID, "transform");
         glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
 
         //setting mixValue uniform
-        rainbowShader.setFloat("mixValue",mixValue);
+        rainbowShader1.setFloat("mixValue",mixValue);
 
         // drawing elements
-        glBindVertexArray(VAO);
+        glBindVertexArray(VAOs[0]);
         //glDrawArrays(GL_TRIANGLES,0, 3);
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+
+        rainbowShader2.use();
+        float time = glfwGetTime();
+        float scaleValue = abs(sin(time));
+
+        // transformation
+        glm::mat4 trans1 = glm::mat4(1.0f);
+        trans1 = glm::translate(trans1, glm::vec3(-0.5, 0.5, 0.0f));
+        trans1 = glm::scale(trans1, glm::vec3(1.0 * scaleValue, 1.0 * scaleValue, 1.0 * scaleValue));
+        unsigned int transformLoc2 = glGetUniformLocation(rainbowShader2.ID, "transform");
+        glUniformMatrix4fv(transformLoc2, 1, GL_FALSE, glm::value_ptr(trans1));
+
+        //setting mix value of the shader
+        rainbowShader2.setFloat("mixValue", 0.2f);
+
+        glBindVertexArray(VAOs[1]);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
         
         
@@ -227,9 +269,9 @@ int main()
         glfwPollEvents();
     }
 
-    glDeleteVertexArrays(1, &VAO);
-    glDeleteBuffers(1, &VBO);
-    glDeleteBuffers(1, &EBO);
+    glDeleteVertexArrays(2, VAOs);
+    glDeleteBuffers(2, VBOs);
+    glDeleteBuffers(2, EBOs);
 
     glfwTerminate();
     return 0;
