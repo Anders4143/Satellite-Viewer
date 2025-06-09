@@ -271,22 +271,15 @@ int main()
         glm::mat4 projection;
         projection = glm::perspective(glm::radians(45.0f), 800.0f / 600.0f, 0.1f, 100.0f);
 
-        // sending view model and projection to the shaders
-        // model
-        //int modelLoc = glGetUniformLocation(rainbowShader1.ID, "model");
-        //glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
+        // setting view and projection uniforms
 
         // view
         rainbowShader1.setMat4("view", view);
-        //int viewLoc = glGetUniformLocation(rainbowShader1.ID, "view");
-        //glUniformMatrix4fv(viewLoc, 1, GL_FALSE, glm::value_ptr(view));
 
         // projection
         rainbowShader1.setMat4("projection", projection);
-        //int projLoc = glGetUniformLocation(rainbowShader1.ID, "projection");
-        //glUniformMatrix4fv(projLoc, 1, GL_FALSE, glm::value_ptr(projection));
 
-        //setting mixValue uniform
+        // setting mixValue uniform
         rainbowShader1.setFloat("mixValue",mixValue);
 
         // drawing elements
@@ -296,7 +289,11 @@ int main()
         {
             glm::mat4 model = glm::mat4(1.0f);
             model = glm::translate(model, cubePositions[i]);
-            float angle = 20.0f;// * i;
+            float angle = 0.0f; //20.0f;// * (i % 3);
+            if(i % 3 == 0)
+            {
+                angle = 20.0f;
+            }
             model = glm::rotate(model, (float)glfwGetTime() * glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
             rainbowShader1.setMat4("model",model);
             glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);

@@ -109,7 +109,6 @@ and 100.0. all vertices between the near and far plane will be rendered
 ## PUtting it together 
 We create a transformation matrix for each of the mentioned steps: model, view and projection matrix. 
 A vertex coordinateis then transformed to clip coordinates as follows:
-- *: dot
 - V_clip = M_projection * M_view * M_model * V_local
 Note the order of matrix multiplicaiton is reveresed (remember that we ned to read matrix multiplication form right to left). the reuslting verteix should then be assinged to gl_position in the 
 vertex shader and OpenGL wil lthen automatically perform perspective division and clipping.
