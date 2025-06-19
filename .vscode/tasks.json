@@ -18,6 +18,7 @@
 		"${workspaceFolder}/dependencies/library_src/my_libraries/triangle.cpp",
 		"${workspaceFolder}/dependencies/library_src/shader/shader.cpp",
 		"${workspaceFolder}/dependencies/library_src/stb_image/stb_image.cpp",
+		"${workspaceFolder}/dependencies/library_src/camera/camera.cpp",
 		"${workspaceFolder}/main.cpp",
 		"${workspaceFolder}/dependencies/library/libglfw.3.4.dylib",
 		"-o",

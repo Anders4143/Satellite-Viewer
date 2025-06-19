@@ -8,17 +8,36 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <stb_image/stb_image.h>
+#include <camera/camera.h>
 
 #include <cmath>
 #include <iostream>
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void processInput(GLFWwindow *window);
+void mouse_callback(GLFWwindow* window, double xpos, double ypos);
 
 const unsigned int SRC_WIDTH = 800;
 const unsigned int SRC_HEIGHT = 600;
 
 float mixValue = 0.2f;
+
+//glm::vec3 cameraPos   = glm::vec3(0.0f, 0.0f,  3.0f);
+//glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
+//glm::vec3 cameraUp    = glm::vec3(0.0f, 1.0f,  0.0f);
+//
+//Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
+Camera camera;
+
+bool firstMouse = true;
+//float yaw   = -90.0f;	// yaw is initialized to -90.0 degrees since a yaw of 0.0 results in a direction vector pointing to the right so we initially rotate a bit to the left.
+//float pitch =  0.0f;
+float lastX =  SRC_WIDTH / 2.0;
+float lastY =  SRC_HEIGHT / 2.0;
+//float fov   =  45.0f;
+
+float deltaTime = 0.0f;  // time between the current fram and the last frame
+float lastFrame = 0.0f;  // time of the last frame
 
 int main()
 {
@@ -40,6 +59,11 @@ int main()
     }
     glfwMakeContextCurrent(window);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    glfwSetCursorPosCallback(window, mouse_callback);
+
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+
+
     //glad manage function pointer to opengl
     //we want to initialize it before call any opengl function
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
@@ -47,31 +71,7 @@ int main()
         std::cout << "Failed to initialize GLAD" << std::endl;
         return -1;
     }
-
-    // creating shader program
-    
-    
-    
     // drawing a triangle from scratch
-
-    /*float vertices[] = {
-    // positions         // colors
-     0.5f, -0.5f, 0.0f,  1.0f, 0.0f, 0.0f,   // bottom right
-    -0.5f, -0.5f, 0.0f,  0.0f, 1.0f, 0.0f,   // bottom left
-     0.0f,  0.5f, 0.0f,  0.0f, 0.0f, 1.0f    // top 
-    };*/
-
-    /*float vertices[] = {
-    // positions          // colors           // texture coords
-     0.5f,  0.5f, 0.0f,   1.0f, 0.0f, 0.0f,   1.0f, 1.0f,   // top right
-     0.5f, -0.5f, 0.0f,   0.0f, 1.0f, 0.0f,   1.0f, 0.0f,   // bottom right
-    -0.5f, -0.5f, 0.0f,   0.0f, 0.0f, 1.0f,   0.0f, 0.0f,   // bottom left
-    -0.5f,  0.5f, 0.0f,   1.0f, 1.0f, 0.0f,   0.0f, 1.0f    // top left 
-    };
-    unsigned int indices[] = {  // note that we start from 0!
-        0, 1, 3,   // first triangle
-        1, 2, 3    // second triangle
-    };  */
 
     float vertices[] = {
     -0.5f, -0.5f, -0.5f,  0.0f, 0.0f, //shared
@@ -238,17 +238,18 @@ int main()
     //-----------
     while(!glfwWindowShouldClose(window))
     {
-
+        // per fram time logic
+        float currentFrame = static_cast<float>(glfwGetTime());
+        deltaTime = currentFrame - lastFrame;
+        lastFrame = currentFrame;
+        
         //input
         processInput(window);
 
         // rendering commands
         glEnable(GL_DEPTH_TEST);
-        glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        // draw triangles
-        // use shader program
 
         // setting the texture
         glActiveTexture(GL_TEXTURE0);
@@ -259,20 +260,25 @@ int main()
         // use shader
         rainbowShader1.use();
 
-        // defining the model matrix
-        //glm::mat4 model = glm::mat4(1.0f);
-        //model = glm::rotate(model, (float)glfwGetTime() * glm::radians(50.0f), glm::vec3(0.5f, 1.0f, 0.0f));
 
-        // defining the view matrix
-        glm::mat4 view = glm::mat4(1.0f);
-        view = glm::translate(view, glm::vec3(0.0f, 0.0f, -3.0f));
+        //const float radius = 10.0f;
+        //float camX = sin(glfwGetTime()) * radius;
+        //float camZ = cos(glfwGetTime()) * radius;
 
+        // defining the view/camera matrix
+        glm::mat4 view;// = glm::mat4(1.0f);
+        view = camera.GetViewMatrix();
+        //glm::lookAt( //requires in this order the position, target and up vector
+        //    cameraPos,
+        //   cameraPos + cameraFront,
+        //    cameraUp);  
+        //view = glm::translate(view, glm::vec3(0.0f, 0.0f, -3.0f));
+        
         // defining the porjection matrix
         glm::mat4 projection;
         projection = glm::perspective(glm::radians(45.0f), 800.0f / 600.0f, 0.1f, 100.0f);
 
         // setting view and projection uniforms
-
         // view
         rainbowShader1.setMat4("view", view);
 
@@ -289,11 +295,8 @@ int main()
         {
             glm::mat4 model = glm::mat4(1.0f);
             model = glm::translate(model, cubePositions[i]);
-            float angle = 0.0f; //20.0f;// * (i % 3);
-            if(i % 3 == 0)
-            {
-                angle = 20.0f;
-            }
+            float angle = 20.0f; 
+
             model = glm::rotate(model, (float)glfwGetTime() * glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
             rainbowShader1.setMat4("model",model);
             glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
@@ -328,18 +331,67 @@ void processInput(GLFWwindow *window)
         glfwSetWindowShouldClose(window, true);
     }
 
+    // adjsuts the miz value when up and down are pressed on the arrow keys
     if(glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS){
         mixValue += 0.01;
         if(mixValue > 1.0f){
             mixValue = 1.0f;
         }
         
-    };
+    }
 
     if(glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS){
         mixValue -= 0.01;
         if(mixValue < 0.0f){
             mixValue = 0.0f;
         }
-    };
+    }
+
+    // implements wasd to move camera around
+    //const float cameraSpeed = 2.5f * deltaTime;
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+    {
+        camera.ProcessKeyboard(FORWARD, deltaTime);
+    }
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+    {
+        camera.ProcessKeyboard(BACKWARD, deltaTime);
+    }
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+    {
+        camera.ProcessKeyboard(LEFT, deltaTime);
+    }
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+    {
+        camera.ProcessKeyboard(RIGHT, deltaTime);
+    }
+    if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
+    {
+        camera.ProcessKeyboard(UP, deltaTime);
+    }
+    if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS)
+    {
+        camera.ProcessKeyboard(DOWN, deltaTime);
+    }
 }
+
+void mouse_callback(GLFWwindow* window, double xpos, double ypos)
+{
+    if (firstMouse)
+    {
+        lastX = xpos;
+        lastY = ypos;
+        firstMouse = false;
+    }
+  
+    float xoffset = xpos - lastX;
+    float yoffset = lastY - ypos; 
+    lastX = xpos;
+    lastY = ypos;
+
+    float sensitivity = 0.1f;
+    xoffset *= sensitivity;
+    yoffset *= sensitivity;
+
+    camera.ProcessMouseMovement(xoffset, yoffset);
+}  
