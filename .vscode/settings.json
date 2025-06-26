@@ -75,6 +75,7 @@
         "iostream": "cpp",
         "semaphore": "cpp",
         "stop_token": "cpp",
-        "text_encoding": "cpp"
+        "text_encoding": "cpp",
+        "__node_handle": "cpp"
     }
 }

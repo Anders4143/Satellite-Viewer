@@ -16,28 +16,24 @@
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void processInput(GLFWwindow *window);
 void mouse_callback(GLFWwindow* window, double xpos, double ypos);
+bool in_frustum(glm::mat4 M, glm::vec3 p);
 
 const unsigned int SRC_WIDTH = 800;
 const unsigned int SRC_HEIGHT = 600;
 
 float mixValue = 0.2f;
 
-//glm::vec3 cameraPos   = glm::vec3(0.0f, 0.0f,  3.0f);
-//glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
-//glm::vec3 cameraUp    = glm::vec3(0.0f, 1.0f,  0.0f);
-//
-//Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
-Camera camera;
+Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
+//Dynamic_Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
 
 bool firstMouse = true;
-//float yaw   = -90.0f;	// yaw is initialized to -90.0 degrees since a yaw of 0.0 results in a direction vector pointing to the right so we initially rotate a bit to the left.
-//float pitch =  0.0f;
 float lastX =  SRC_WIDTH / 2.0;
 float lastY =  SRC_HEIGHT / 2.0;
-//float fov   =  45.0f;
 
 float deltaTime = 0.0f;  // time between the current fram and the last frame
 float lastFrame = 0.0f;  // time of the last frame
+
+bool firstFrame = true;
 
 int main()
 {
@@ -61,8 +57,10 @@ int main()
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     glfwSetCursorPosCallback(window, mouse_callback);
 
-    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-
+    if (typeid(camera) == typeid(Dynamic_Camera))
+    {
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+    }
 
     //glad manage function pointer to opengl
     //we want to initialize it before call any opengl function
@@ -221,27 +219,31 @@ int main()
     //trans = glm::scale(trans, glm::vec3(0.5, 0.5, 0.5));
 
     glm::vec3 cubePositions[] = {
-        glm::vec3( 0.0f,  0.0f,  0.0f), 
-        glm::vec3( 2.0f,  5.0f, -15.0f), 
-        glm::vec3(-1.5f, -2.2f, -2.5f),  
-        glm::vec3(-3.8f, -2.0f, -12.3f),  
-        glm::vec3( 2.4f, -0.4f, -3.5f),  
-        glm::vec3(-1.7f,  3.0f, -7.5f),  
-        glm::vec3( 1.3f, -2.0f, -2.5f),  
-        glm::vec3( 1.5f,  2.0f, -2.5f), 
-        glm::vec3( 1.5f,  0.2f, -1.5f), 
-        glm::vec3(-1.3f,  1.0f, -1.5f)  
+        glm::vec3( 0.0f,  1.0f,  0.0f), 
     };
 
+    float velocity = 0.0f;
+    float acceleration = 9.81;
 
     //render loop
     //-----------
     while(!glfwWindowShouldClose(window))
     {
         // per fram time logic
-        float currentFrame = static_cast<float>(glfwGetTime());
-        deltaTime = currentFrame - lastFrame;
-        lastFrame = currentFrame;
+        if (firstFrame)
+        {
+            //float currentFrame = static_cast<float>(glfwGetTime());
+            deltaTime = 0.0f;
+            lastFrame = 0.0f;
+            firstFrame = false;
+        }
+        else
+        {
+            float currentFrame = static_cast<float>(glfwGetTime());
+            deltaTime = currentFrame - lastFrame;
+            lastFrame = currentFrame;
+        }
+        
         
         //input
         processInput(window);
@@ -260,51 +262,56 @@ int main()
         // use shader
         rainbowShader1.use();
 
-
-        //const float radius = 10.0f;
-        //float camX = sin(glfwGetTime()) * radius;
-        //float camZ = cos(glfwGetTime()) * radius;
-
         // defining the view/camera matrix
         glm::mat4 view;// = glm::mat4(1.0f);
         view = camera.GetViewMatrix();
-        //glm::lookAt( //requires in this order the position, target and up vector
-        //    cameraPos,
-        //   cameraPos + cameraFront,
-        //    cameraUp);  
-        //view = glm::translate(view, glm::vec3(0.0f, 0.0f, -3.0f));
         
         // defining the porjection matrix
         glm::mat4 projection;
         projection = glm::perspective(glm::radians(45.0f), 800.0f / 600.0f, 0.1f, 100.0f);
+        //projection = glm::ortho(0.0f, 800.0f, 0.0f, 600.0f, 0.1f, 100.0f);
 
         // setting view and projection uniforms
         // view
         rainbowShader1.setMat4("view", view);
-
         // projection
         rainbowShader1.setMat4("projection", projection);
-
         // setting mixValue uniform
-        rainbowShader1.setFloat("mixValue",mixValue);
+        rainbowShader1.setFloat("mixValue", mixValue);
 
         // drawing elements
         glBindVertexArray(VAO);
-        //glDrawArrays(GL_TRIANGLES,0, 3);
-        for(unsigned int i = 0; i < 10;  i++)
+        
+        for(unsigned int i = 0; i < 1;  i++)
         {
+            if(cubePositions[i].y < -1.0f ){
+                cubePositions[i].y = 1.0f;
+                velocity = 0.0f;
+            }
+
+            float delta_pos = velocity*deltaTime;
+            velocity = velocity + deltaTime*acceleration;
+            cubePositions[i].y -= delta_pos;
+
+            //std::cout << "v: " << velocity << " delta_pos: " << delta_pos << std::endl; 
+
+            //float scale = 2*abs(sin(glfwGetTime()));
+            glm::vec3 scale = glm::vec3(0.5);
+
+            //doing translation on each cube
             glm::mat4 model = glm::mat4(1.0f);
             model = glm::translate(model, cubePositions[i]);
             float angle = 20.0f; 
 
-            model = glm::rotate(model, (float)glfwGetTime() * glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
+            //model = glm::rotate(model, (float)glfwGetTime() * glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
+
+            model = glm::scale(model,scale);
+
             rainbowShader1.setMat4("model",model);
             glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
         }
         
-        
-        
-        //check and call evenet and then swap buffers
+        //check and call event and then swap buffers
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
@@ -349,6 +356,7 @@ void processInput(GLFWwindow *window)
 
     // implements wasd to move camera around
     //const float cameraSpeed = 2.5f * deltaTime;
+    
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
     {
         camera.ProcessKeyboard(FORWARD, deltaTime);
