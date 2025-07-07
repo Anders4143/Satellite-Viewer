@@ -3,6 +3,8 @@
 //#include <my_libraries/lib.h>
 #include <my_libraries/circle.h>
 #include <my_libraries/triangle.h>
+#include <my_libraries/arrow.h>
+#include <my_libraries/sphere.h>
 #include <shader/shader.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -16,15 +18,14 @@
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void processInput(GLFWwindow *window);
 void mouse_callback(GLFWwindow* window, double xpos, double ypos);
-bool in_frustum(glm::mat4 M, glm::vec3 p);
 
 const unsigned int SRC_WIDTH = 800;
 const unsigned int SRC_HEIGHT = 600;
 
 float mixValue = 0.2f;
 
-Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
-//Dynamic_Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
+//Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
+Dynamic_Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
 
 bool firstMouse = true;
 float lastX =  SRC_WIDTH / 2.0;
@@ -202,8 +203,7 @@ int main()
     Circle myCircle(00.0f, 0.0f, 0.3f, 20);
     Triangle myTriangle(0.0f, 0.0f, 0.3f);*/
 
-    //uncomment to draw in wirefram polygons
-    //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+    
 
     // using sharder program
     Shader rainbowShader1("resources/shaders/rainbow.vs", "resources/shaders/rainbow.fs");
@@ -224,6 +224,12 @@ int main()
 
     float velocity = 0.0f;
     float acceleration = 9.81;
+
+    //-------------------------uncomment to draw in wirefram polygons
+    glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+
+    Arrow arrow(1.0, glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, -1.0, 0.0));
+    Sphere sphere(2.0f, 10, 10);
 
     //render loop
     //-----------
@@ -250,7 +256,7 @@ int main()
 
         // rendering commands
         glEnable(GL_DEPTH_TEST);
-        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+        glClearColor(0.0f, 0.0f, 0.8f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         // setting the texture
@@ -284,7 +290,7 @@ int main()
         
         for(unsigned int i = 0; i < 1;  i++)
         {
-            if(cubePositions[i].y < -1.0f ){
+            if(cubePositions[i].y < -10.0f ){
                 cubePositions[i].y = 1.0f;
                 velocity = 0.0f;
             }
@@ -301,15 +307,25 @@ int main()
             //doing translation on each cube
             glm::mat4 model = glm::mat4(1.0f);
             model = glm::translate(model, cubePositions[i]);
+
+            arrow.position_update(cubePositions[i]);
+            sphere.position_update(glm::vec3(0.0f));
             float angle = 20.0f; 
 
             //model = glm::rotate(model, (float)glfwGetTime() * glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
-
             model = glm::scale(model,scale);
 
             rainbowShader1.setMat4("model",model);
-            glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+            //glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
         }
+
+        glm::vec3 position = glm::vec3(0.0, 0.0, 0.0);
+        glm::mat4 model = glm::mat4(1.0f);
+        model = glm::translate(model, position);
+
+        arrow.Draw(view, projection);
+
+        sphere.Draw(view, projection);
         
         //check and call event and then swap buffers
         glfwSwapBuffers(window);
