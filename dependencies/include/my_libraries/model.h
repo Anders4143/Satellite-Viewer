@@ -9,7 +9,7 @@ class Model
     public:
         glm::mat4 GetModelMatrix();
 
-        void SetModeMatric(glm::mat4 model);
+        void SetModelMatrix(glm::mat4 model);
 
         Mesh GetMesh();
 

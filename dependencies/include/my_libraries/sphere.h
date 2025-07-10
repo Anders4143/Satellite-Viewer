@@ -1,27 +1,23 @@
 #pragma once
 #include <glad/glad.h>
-#include <GLFW/glfw3.h>
-#include <shader/shader.h>
-#include <shader/shader.h>
+#include <my_libraries/model.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-class Sphere
+
+//A sphere is defied by a center and a radius
+class Sphere : public Model
 {
-public:
-    Shader shader;
-    glm::vec3 position;
-    unsigned int VAO, VBO, EBO;
-    float radius;
-    int latitude;
-    int longitude;
+    private:
+        GLfloat m_radius;
+        glm::vec3 m_center;
 
-    Sphere(float radius, int latitude, int longitude);
+        void UVSphereMesh(const GLfloat radius, const GLuint numU, const GLuint numv, Mesh &mesh);
 
-    ~Sphere();
+    public:
 
-    void Draw(glm::mat4 view, glm::mat4 projection);
+        Sphere();
 
-    void position_update(glm::vec3 position);
+        Sphere(GLfloat radius, glm::vec3 position);
 };

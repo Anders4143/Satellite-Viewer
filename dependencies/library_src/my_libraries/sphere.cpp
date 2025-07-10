@@ -1,107 +1,74 @@
 #include <my_libraries/sphere.h>
 
-Sphere::Sphere(float radius, int latitude, int longitude) : shader("resources/shaders/arrow.vs", "resources/shaders/arrow.fs"), radius(radius), latitude(latitude), longitude(latitude)
+
+Sphere::Sphere() : Model()
 {
-    if(longitude < 3)
+    m_radius = 1.0f;
+    m_center = glm::vec3(0.0f);
+    UVSphereMesh(m_radius, 20, 20, m_mesh);
+}
+
+Sphere::Sphere(GLfloat radius, glm::vec3 position) : Model()
+{
+    m_radius = radius;
+    m_center = position;
+
+    m_model_matrix = glm::translate(m_model_matrix, position);
+    UVSphereMesh(m_radius, 20, 20, m_mesh);
+}
+
+
+void Sphere::UVSphereMesh(const GLfloat radius, const GLuint numU, const GLuint numV, Mesh &mesh)
+{
+    GLfloat uStart = 0.0f;
+    GLfloat vStart = 0.0f;
+    GLfloat uEnd = 2*M_PI;
+    GLfloat vEnd = M_PI;
+
+    GLfloat uStep = (uEnd - uStart)/numU;
+    GLfloat vStep = (vEnd - vStart)/numV;
+
+    List3df vertices(numU*numV*4,3);
+    List3di faces(numU*numV*2,3);
+
+    int vIndex = -1;
+    int fIndex = -1;
+    int eIndex = 0;
+    for(int i = 0; i < numU; i++)
     {
-        longitude = 3;
-    }
-    if(latitude < 2)
-    {
-        latitude = 2;
-    }
-
-    std::vector<float> vertices;
-    std::vector<unsigned int> indices;
-
-    float delta_lat = M_PI/latitude;
-    float delta_long = 2 * M_PI/longitude;
-    float lat_angle;
-    float long_angle;
-
-    for(int i = 0; i <= latitude; i++)
-    {
-        lat_angle = M_1_PI / 2 - i * delta_lat;
-        float xy = cosf(lat_angle);
-        float z = sinf(lat_angle);
-
-        for(int j = 0; j <= longitude; j++)
-        {   
-            long_angle = j * delta_long;
-
-            float x = xy * cosf(long_angle);
-            float y = xy * sinf(long_angle);
-            //float z = z;
-
-            vertices.push_back(x);
-            vertices.push_back(y);
-            vertices.push_back(z);
-        }
-    }
-
-    unsigned int k1, k2; 
-    for(int i = 0; i < latitude; i++)
-    {
-        k1 = i * (longitude + 1);
-        k2 = k2 + longitude + 1;
-
-        for(int j = 0; j < longitude; j++, k1++, k2++)
+        GLfloat u = uStart + i*uStep;
+        GLfloat un = (i+1 == numU) ? uEnd : (u + uStep);
+        for(int j = 0; j < numV; j++)
         {
-            if(i != 0)
-            {
-                indices.push_back(k1);
-                indices.push_back(k2);
-                indices.push_back(k1 + 1);
-            }
+            GLfloat v = vStart + j*vStep;
+            GLfloat vn = (j+1 == numV) ? vEnd : (v + vStep);
 
-            if(i != (latitude - 1))
-            {
-                indices.push_back(k1 + 1);
-                indices.push_back(k2);
-                indices.push_back(k2 + 1);
-            }
+            glm::vec3 p0 = radius*glm::vec3(cos(u)*sin(v),cos(v),sin(u)*sin(v)); 
+            glm::vec3 p1 = radius*glm::vec3(cos(u)*sin(vn),cos(vn),sin(u)*sin(vn));
+            glm::vec3 p2 = radius*glm::vec3(cos(un)*sin(v),cos(v),sin(un)*sin(v)); 
+            glm::vec3 p3 = radius*glm::vec3(cos(un)*sin(vn),cos(vn),sin(un)*sin(vn));
+
+            vertices.row(++vIndex) = Eigen::Matrix<GLfloat, 3, 1>(p0.x, p0.y, p0.z);
+            vertices.row(++vIndex) = Eigen::Matrix<GLfloat, 3, 1>(p1.x, p1.y, p1.z);
+            vertices.row(++vIndex) = Eigen::Matrix<GLfloat, 3, 1>(p2.x, p2.y, p2.z);
+            vertices.row(++vIndex) = Eigen::Matrix<GLfloat, 3, 1>(p3.x, p3.y, p3.z);
+
+            fIndex++;
+            
+            faces(fIndex,0) = eIndex+0;
+            faces(fIndex,1) = eIndex+2;
+            faces(fIndex,2) = eIndex+1;
+
+            fIndex++;
+
+            faces(fIndex,0) = eIndex+2;
+            faces(fIndex,1) = eIndex+3;
+            faces(fIndex,2) = eIndex+1;
+
+            eIndex += 4;
+
         }
     }
 
-    glGenVertexArrays(1, &VAO);
-    glGenBuffers(1, &VBO);
-    glGenBuffers(1, &EBO);
-
-    // object  1
-    glBindVertexArray(VAO);
-
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(float) * vertices.size(), vertices.data(), GL_STATIC_DRAW);
-
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(int) * indices.size(), indices.data(), GL_STATIC_DRAW);
-
-    // position attribute
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-}
-
-Sphere::~Sphere()
-{
-    glDeleteVertexArrays(1, &this->VAO);
-    glDeleteBuffers(1, &this->VBO);
-    glDeleteBuffers(1, &this->EBO);
-}
-
-void Sphere::Draw(glm::mat4 view, glm::mat4 projection)
-{
-    shader.use();
-    shader.setMat4("view", view);
-    shader.setMat4("projection", projection);
-    glm::mat4 model = glm::mat4(1.0f);
-    model = glm::translate(model, position);
-    model = glm::scale(model,glm::vec3(radius));
-    shader.setMat4("model", model);
-    glBindVertexArray(this->VAO);
-    glDrawElements(GL_TRIANGLES, 2*(longitude)*(latitude - 1), GL_UNSIGNED_INT, 0);
-}
-
-void Sphere::position_update(glm::vec3 position)
-{
-    this->position = position;
+    mesh = Mesh(vertices,faces);
 }

@@ -5,7 +5,7 @@ glm::mat4 Model::GetModelMatrix()
     return m_model_matrix;
 }
 
-void Model::SetModeMatric(glm::mat4 model)
+void Model::SetModelMatrix(glm::mat4 model)
 {
     m_model_matrix = model;
 }

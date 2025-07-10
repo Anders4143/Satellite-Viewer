@@ -1,6 +1,8 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <Eigen/Core>
+#include <my_libraries/mesh.h>
+#include <my_libraries/model.h>
 //#include <my_libraries/lib.h>
 #include <my_libraries/circle.h>
 #include <my_libraries/triangle.h>
@@ -229,8 +231,8 @@ int main()
     //-------------------------uncomment to draw in wirefram polygons
     glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
-    Arrow arrow(1.0, glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, -1.0, 0.0));
-    Sphere sphere(2.0f, 10, 10);
+    //Arrow arrow(1.0, glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, -1.0, 0.0));
+    Sphere sphere;//(1.0f, glm::vec3(0.0f, 0.0f, 0.0f));
 
     //render loop
     //-----------
@@ -287,8 +289,17 @@ int main()
         rainbowShader1.setFloat("mixValue", mixValue);
 
         // drawing elements
-        glBindVertexArray(VAO);
+
+        GLuint sphere_VAO = sphere.GetMesh().GetVAO();
+
+        glm::mat4 model = sphere.GetModelMatrix();
+        rainbowShader1.setMat4("model", model);
         
+        glBindVertexArray(sphere_VAO);
+        
+        glDrawElements(GL_TRIANGLES, 2*sphere.GetMesh().GetNumEdges(), GL_UNSIGNED_INT, 0);
+
+        /*
         for(unsigned int i = 0; i < 1;  i++)
         {
             if(cubePositions[i].y < -10.0f ){
@@ -326,7 +337,7 @@ int main()
 
         arrow.Draw(view, projection);
 
-        sphere.Draw(view, projection);
+        sphere.Draw(view, projection);*/
         
         //check and call event and then swap buffers
         glfwSwapBuffers(window);
