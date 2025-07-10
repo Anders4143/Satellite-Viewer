@@ -1,5 +1,6 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
+#include <Eigen/Core>
 //#include <my_libraries/lib.h>
 #include <my_libraries/circle.h>
 #include <my_libraries/triangle.h>

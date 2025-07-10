@@ -1,0 +1,73 @@
+#include <my_libraries/mesh.h>
+
+
+Mesh::Mesh(){};
+
+Mesh::Mesh(List3df vertices, List3di faces)
+{
+    m_vertices = vertices;
+    m_faces = faces;
+    GenerateVAO();
+}
+
+List3df Mesh::GetVertices()
+{
+    return m_vertices;
+}
+
+List3di Mesh::GetFaces()
+{
+    return m_faces;
+}
+
+GLuint Mesh::GetNumEdges()
+{
+    return 3*m_faces.rows();
+}
+
+GLuint Mesh::GetVAO()
+{
+    return m_VAO;
+}
+
+void Mesh::GenerateVAO()
+{
+    glGenVertexArrays(1,&m_VAO);
+ 
+    glGenBuffers(1,&m_VBO);
+
+    glGenBuffers(1,&m_EBO);
+
+    glBindVertexArray(m_VAO);
+
+    GLfloat vertices[3*m_vertices.rows()];
+    
+    // Copy underlying data from m_vertices into primative array
+    Eigen::Map<List3df>( vertices, m_vertices.rows(), m_vertices.cols() ) = m_vertices;
+    
+    glBindBuffer(GL_ARRAY_BUFFER,m_VBO);
+    glBufferData(GL_ARRAY_BUFFER,sizeof(vertices),vertices,GL_STATIC_DRAW);
+    
+    GLuint n_F = m_faces.rows();
+    GLint indices[3*n_F];
+    Eigen::Map<List3di>( indices, m_faces.rows(), m_faces.cols() ) = m_faces;
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3*sizeof(GLfloat), (GLvoid*)0);
+    glEnableVertexAttribArray(0);
+
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+    glBindVertexArray(0); // unbind vertex array
+}
+
+
+void Mesh::CleanUP()
+{
+    glDeleteVertexArrays(1, &m_VAO);
+    glDeleteBuffers(1, &m_VBO);
+    glDeleteBuffers(1, &m_EBO);
+}
+

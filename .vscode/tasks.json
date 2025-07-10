@@ -18,6 +18,8 @@
 		"${workspaceFolder}/dependencies/library_src/my_libraries/triangle.cpp",
 		"${workspaceFolder}/dependencies/library_src/my_libraries/arrow.cpp",
 		"${workspaceFolder}/dependencies/library_src/my_libraries/sphere.cpp",
+		"${workspaceFolder}/dependencies/library_src/my_libraries/mesh.cpp",
+		"${workspaceFolder}/dependencies/library_src/my_libraries/model.cpp",
 		"${workspaceFolder}/dependencies/library_src/shader/shader.cpp",
 		"${workspaceFolder}/dependencies/library_src/stb_image/stb_image.cpp",
 		"${workspaceFolder}/dependencies/library_src/camera/camera.cpp",
