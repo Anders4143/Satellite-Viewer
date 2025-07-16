@@ -229,7 +229,7 @@ int main()
     float acceleration = 9.81;
 
     //-------------------------uncomment to draw in wirefram polygons
-    glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+    //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
     //Arrow arrow(1.0, glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, -1.0, 0.0));
     Sphere sphere;//(1.0f, glm::vec3(0.0f, 0.0f, 0.0f));
