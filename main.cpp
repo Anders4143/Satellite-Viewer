@@ -18,14 +18,10 @@
 #include <cmath>
 #include <iostream>
 
-void framebuffer_size_callback(GLFWwindow* window, int width, int height);
-void processInput(GLFWwindow *window);
-void mouse_callback(GLFWwindow* window, double xpos, double ypos);
-
 const unsigned int SRC_WIDTH = 800;
 const unsigned int SRC_HEIGHT = 600;
 
-float mixValue = 0.2f;
+float pointSizeValue = 0.2f;
 
 //Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
 Dynamic_Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
@@ -38,6 +34,20 @@ float deltaTime = 0.0f;  // time between the current fram and the last frame
 float lastFrame = 0.0f;  // time of the last frame
 
 bool firstFrame = true;
+
+struct PointInstance {
+    glm::vec3 pos;   // Center of the point
+    float size;      // Size of the point (scale factor)
+};
+
+//-------------------------------------------------------------------------
+//-------------------------------------------------------------------------
+
+void framebuffer_size_callback(GLFWwindow* window, int width, int height);
+void processInput(GLFWwindow *window);
+void mouse_callback(GLFWwindow* window, double xpos, double ypos);
+std::vector<PointInstance> createStars(int amount, float size_max, float radius);
+
 
 int main()
 {
@@ -73,161 +83,55 @@ int main()
         std::cout << "Failed to initialize GLAD" << std::endl;
         return -1;
     }
-    // drawing a triangle from scratch
 
-    float vertices[] = {
-    -0.5f, -0.5f, -0.5f,  0.0f, 0.0f, //shared
-     0.5f, -0.5f, -0.5f,  1.0f, 0.0f,
-     0.5f,  0.5f, -0.5f,  1.0f, 1.0f, //shared
-    -0.5f,  0.5f, -0.5f,  0.0f, 1.0f,
-
-    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f, //shared
-     0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
-     0.5f,  0.5f,  0.5f,  1.0f, 1.0f, //shared
-    -0.5f,  0.5f,  0.5f,  0.0f, 1.0f,
-
-    -0.5f,  0.5f,  0.5f,  1.0f, 0.0f, //shared 
-    -0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
-    -0.5f, -0.5f, -0.5f,  0.0f, 1.0f, //shared
-    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
-
-     0.5f,  0.5f,  0.5f,  1.0f, 0.0f, //shared 
-     0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
-     0.5f, -0.5f, -0.5f,  0.0f, 1.0f, //shared
-     0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
-
-    -0.5f, -0.5f, -0.5f,  0.0f, 1.0f, //shared
-     0.5f, -0.5f, -0.5f,  1.0f, 1.0f,
-     0.5f, -0.5f,  0.5f,  1.0f, 0.0f, //shared
-    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
-
-    -0.5f,  0.5f, -0.5f,  0.0f, 1.0f, //shared
-     0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
-     0.5f,  0.5f,  0.5f,  1.0f, 0.0f, //shared
-    -0.5f,  0.5f,  0.5f,  0.0f, 0.0f,
+    float quadVertices[] = {
+    // pos          // texcoords
+   -0.5f, -0.5f,    0.0f, 0.0f,
+    0.5f, -0.5f,    1.0f, 0.0f,
+   -0.5f,  0.5f,    0.0f, 1.0f,
+    0.5f,  0.5f,    1.0f, 1.0f
     };
 
-    unsigned int indices[] = {
-        0, 1, 2,
-        0, 2, 3,
+    std::vector<PointInstance> instances = createStars(1500, 0.3f, 50.0f);
 
-        4, 5, 6,
-        4, 6, 7,
+    unsigned int pointVAO;
+    unsigned int pointQuadVBO; 
+    unsigned int pointInstanceVBO;
 
-        8, 9, 10,
-        8, 10, 11,
+    glGenVertexArrays(1, &pointVAO);
+    glBindVertexArray(pointVAO);
 
-        12, 13, 14,
-        12, 14, 15,
+    //setting up quad buffers
+    glGenBuffers(1, &pointQuadVBO);
+    glBindBuffer(GL_ARRAY_BUFFER, pointQuadVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), quadVertices, GL_STATIC_DRAW);
 
-        16, 17, 18,
-        16, 18, 19,
-
-        20, 21, 22,
-        20, 22, 23
-    };
-
-    unsigned int VAO, VBO, EBO;
-    glGenVertexArrays(1, &VAO);
-    glGenBuffers(1, &VBO);
-    glGenBuffers(1, &EBO);
-
-    // object  1
-    glBindVertexArray(VAO);
-
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
-
-    // position attribute
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4*sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
-    // color attribute
-    //glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3* sizeof(float)));
-    //glEnableVertexAttribArray(1);
-    // texture attribute
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(2);
 
-    // ---------------------- Texture generation
-
-    unsigned int texture1; 
-    glGenTextures(1, &texture1);
-    glBindTexture(GL_TEXTURE_2D, texture1);
-     // set the texture wrapping parameters
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);	// set texture wrapping to GL_REPEAT (default wrapping method)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    // set texture filtering parameters
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    int width, height, nrChannels;
-    stbi_set_flip_vertically_on_load(true); // tell stb_image.h to flip loaded texture's on the y-axis.
-    unsigned char *data = stbi_load("resources/textures/container.jpg", &width, &height, &nrChannels, 0);
-    if (data)
-    {
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
-        glGenerateMipmap(GL_TEXTURE_2D);
-    }
-    else
-    {
-        std::cout << "Failed to load texture" << std::endl;
-    }
-    stbi_image_free(data);
-
-    unsigned int texture2;
-    glGenTextures(1, &texture2);
-    glBindTexture(GL_TEXTURE_2D, texture2);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);	// set texture wrapping to GL_REPEAT (default wrapping method)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    // set texture filtering parameters
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    data = stbi_load("resources/textures/awesomeface.png", &width, &height, &nrChannels, 0);
-    if (data)
-    {
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
-        glGenerateMipmap(GL_TEXTURE_2D);
-    }
-    else
-    {
-        std::cout << "Failed to load texture" << std::endl;
-    }
-
-    stbi_image_free(data);
-
-    // look at shader and triangle circle classes for how to dfine VBO, VAO 
-    // also refer back to the documentation on what everything does
-    /*Shader circleShader("shaders/shader2.vs", "shaders/shader2.fs");
-    Shader triangleShader("shaders/shader1.vs", "shaders/shader1.fs");
-    Circle myCircle(00.0f, 0.0f, 0.3f, 20);
-    Triangle myTriangle(0.0f, 0.0f, 0.3f);*/
-
+    glVertexAttribPointer(3, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
+    glEnableVertexAttribArray(3);
     
+    //setting up instance buffers
+    glGenBuffers(1, &pointInstanceVBO);
+    glBindBuffer(GL_ARRAY_BUFFER, pointInstanceVBO);
+    glBufferData(GL_ARRAY_BUFFER, instances.size() * sizeof(PointInstance), instances.data(), GL_STATIC_DRAW);
 
+    // layout(location = 1): instance position (vec3)
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(PointInstance), (void*)0);
+    glEnableVertexAttribArray(1);
+    glVertexAttribDivisor(1, 1); // Per-instance
+
+    // layout(location = 2): instance size (float)
+    glVertexAttribPointer(2, 1, GL_FLOAT, GL_FALSE, sizeof(PointInstance), (void*)(offsetof(PointInstance, size)));
+    glEnableVertexAttribArray(2);
+    glVertexAttribDivisor(2, 1); // Per-instance
+
+//----------------------------------------------------------------------------
     // using sharder program
-    Shader rainbowShader1("resources/shaders/rainbow.vs", "resources/shaders/rainbow.fs");
-    rainbowShader1.use();
-    glUniform1i(glGetUniformLocation(rainbowShader1.ID, "texture1"), 0);
-    rainbowShader1.setInt("texture2", 1);
-
-    // setting up transformations (trans 2 is done in the render loop line: 207)
-    // trans 1
-    // scales container by 0.5 and rotates it 90 degrees around the z-axis
-    //glm::mat4 trans = glm::mat4(1.0f);
-    //trans = glm::rotate(trans, glm::radians(90.0f), glm::vec3(0.0, 0.0, 1.0));
-    //trans = glm::scale(trans, glm::vec3(0.5, 0.5, 0.5));
-
-    glm::vec3 cubePositions[] = {
-        glm::vec3( 0.0f,  1.0f,  0.0f), 
-    };
-
-    float velocity = 0.0f;
-    float acceleration = 9.81;
-
+    Shader sphereShader("resources/shaders/sphere.vs", "resources/shaders/sphere.fs");
+    Shader pointShader("resources/shaders/point.vs", "resources/shaders/point.fs");
+    
     //-------------------------uncomment to draw in wirefram polygons
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
@@ -253,100 +157,48 @@ int main()
             lastFrame = currentFrame;
         }
         
-        
         //input
         processInput(window);
 
         // rendering commands
         glEnable(GL_DEPTH_TEST);
-        glClearColor(0.0f, 0.0f, 0.8f, 0.0f);
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        // setting the texture
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, texture1);
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, texture2);
-
-        // use shader
-        rainbowShader1.use();
-
-        // defining the view/camera matrix
+        // seting up mvp matrix to pass to shaders
         glm::mat4 view;// = glm::mat4(1.0f);
         view = camera.GetViewMatrix();
-        
-        // defining the porjection matrix
         glm::mat4 projection;
         projection = glm::perspective(glm::radians(45.0f), 800.0f / 600.0f, 0.1f, 100.0f);
         //projection = glm::ortho(0.0f, 800.0f, 0.0f, 600.0f, 0.1f, 100.0f);
 
-        // setting view and projection uniforms
-        // view
-        rainbowShader1.setMat4("view", view);
-        // projection
-        rainbowShader1.setMat4("projection", projection);
-        // setting mixValue uniform
-        rainbowShader1.setFloat("mixValue", mixValue);
-
-        // drawing elements
-
-        GLuint sphere_VAO = sphere.GetMesh().GetVAO();
-
+        // Drawing Sphere
+        sphereShader.use();
+        sphereShader.setMat4("view", view);
+        sphereShader.setMat4("projection", projection);
+        GLuint sphereVAO = sphere.GetMesh().GetVAO();
         glm::mat4 model = sphere.GetModelMatrix();
-        rainbowShader1.setMat4("model", model);
-        
-        glBindVertexArray(sphere_VAO);
-        
+        sphereShader.setMat4("model", model);
+        glBindVertexArray(sphereVAO);
         glDrawElements(GL_TRIANGLES, 2*sphere.GetMesh().GetNumEdges(), GL_UNSIGNED_INT, 0);
 
-        /*
-        for(unsigned int i = 0; i < 1;  i++)
-        {
-            if(cubePositions[i].y < -10.0f ){
-                cubePositions[i].y = 1.0f;
-                velocity = 0.0f;
-            }
 
-            float delta_pos = velocity*deltaTime;
-            velocity = velocity + deltaTime*acceleration;
-            cubePositions[i].y -= delta_pos;
-
-            //std::cout << "v: " << velocity << " delta_pos: " << delta_pos << std::endl; 
-
-            //float scale = 2*abs(sin(glfwGetTime()));
-            glm::vec3 scale = glm::vec3(0.5);
-
-            //doing translation on each cube
-            glm::mat4 model = glm::mat4(1.0f);
-            model = glm::translate(model, cubePositions[i]);
-
-            arrow.position_update(cubePositions[i]);
-            sphere.position_update(glm::vec3(0.0f));
-            float angle = 20.0f; 
-
-            //model = glm::rotate(model, (float)glfwGetTime() * glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
-            model = glm::scale(model,scale);
-
-            rainbowShader1.setMat4("model",model);
-            //glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
-        }
-
-        glm::vec3 position = glm::vec3(0.0, 0.0, 0.0);
-        glm::mat4 model = glm::mat4(1.0f);
-        model = glm::translate(model, position);
-
-        arrow.Draw(view, projection);
-
-        sphere.Draw(view, projection);*/
+        //drawing points
+        pointShader.use();
+        pointShader.setMat4("view", view);
+        pointShader.setMat4("projection", projection);
+        pointShader.setVec3("cameraRight", camera.Right);
+        pointShader.setVec3("cameraUp", camera.Up);
+        glBindVertexArray(pointVAO);
+        glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, instances.size());
         
-        //check and call event and then swap buffers
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
 
-    glDeleteVertexArrays(1, &VAO);
-    glDeleteBuffers(1, &VBO);
-    glDeleteBuffers(1, &EBO);
+    glDeleteVertexArrays(1, &pointVAO);
+    glDeleteBuffers(1, &pointInstanceVBO);
+    glDeleteBuffers(1, &pointQuadVBO);
 
     glfwTerminate();
     return 0;
@@ -368,17 +220,19 @@ void processInput(GLFWwindow *window)
 
     // adjsuts the miz value when up and down are pressed on the arrow keys
     if(glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS){
-        mixValue += 0.01;
-        if(mixValue > 1.0f){
-            mixValue = 1.0f;
+        pointSizeValue += 1.0;
+        printf("%f\n", pointSizeValue);
+        if(pointSizeValue > 100.0f){
+            pointSizeValue = 1.0f;
         }
         
     }
 
     if(glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS){
-        mixValue -= 0.01;
-        if(mixValue < 0.0f){
-            mixValue = 0.0f;
+        pointSizeValue -= 1.0;
+        printf("%f\n", pointSizeValue);
+        if(pointSizeValue < 2.0f){
+            pointSizeValue = 3.0f;
         }
     }
 
@@ -431,3 +285,25 @@ void mouse_callback(GLFWwindow* window, double xpos, double ypos)
 
     camera.ProcessMouseMovement(xoffset, yoffset);
 }  
+
+std::vector<PointInstance> createStars(int amount, float size_max, float radius)
+{
+    //float radius = 20.0;
+    std::vector<PointInstance> stars;
+
+    for(int i = 0; i < amount; i++){
+        float u = M_PI * static_cast<float>(rand())/static_cast<float>(RAND_MAX);
+        float v = M_PI * static_cast<float>(rand())/static_cast<float>(RAND_MAX);
+        float size = size_max * static_cast<float>(rand())/static_cast<float>(RAND_MAX);
+        
+        float theta = 2.0 * M_PI * u;
+        float phi = acos(2.0f * v - 1.0f);
+
+        glm::vec3 position = radius * glm::vec3(sin(phi)*cos(theta), 
+                                                sin(phi)*sin(theta),
+                                                cos(phi));
+        stars.push_back({position, size});
+    }
+
+    return stars;
+}
