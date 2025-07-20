@@ -18,13 +18,14 @@
 #include <cmath>
 #include <iostream>
 
-const unsigned int SRC_WIDTH = 800;
-const unsigned int SRC_HEIGHT = 600;
+unsigned int SRC_WIDTH = 800;
+unsigned int SRC_HEIGHT = 600;
 
 float pointSizeValue = 0.2f;
 
 //Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
 Dynamic_Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
+glm::mat4 projection = glm::perspective(glm::radians(45.0f), static_cast<float>(SRC_WIDTH) / static_cast<float>(SRC_HEIGHT), 0.1f, 100.0f);
 
 bool firstMouse = true;
 float lastX =  SRC_WIDTH / 2.0;
@@ -32,8 +33,16 @@ float lastY =  SRC_HEIGHT / 2.0;
 
 float deltaTime = 0.0f;  // time between the current fram and the last frame
 float lastFrame = 0.0f;  // time of the last frame
-
 bool firstFrame = true;
+
+//for full screen toggle logic
+bool isFullscreen = false;
+bool fKeyPressedLastFrame = false;
+int windowed_xpos = 0;
+int windowed_ypos = 0;
+int windowed_width = 800;
+int windowed_height = 600;
+
 
 struct PointInstance {
     glm::vec3 pos;   // Center of the point
@@ -44,9 +53,10 @@ struct PointInstance {
 //-------------------------------------------------------------------------
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
-void processInput(GLFWwindow *window);
+void processInput(GLFWwindow *windowm);
 void mouse_callback(GLFWwindow* window, double xpos, double ypos);
 std::vector<PointInstance> createStars(int amount, float size_max, float radius);
+void fullscreenToggle(GLFWwindow *window);
 
 
 int main()
@@ -67,10 +77,11 @@ int main()
         glfwTerminate();
         return -1;
     }
+    //GLFWmonitor* monitor = glfwGetPrimaryMonitor();//glfwGetWindowMonitor(window);
+
     glfwMakeContextCurrent(window);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     glfwSetCursorPosCallback(window, mouse_callback);
-
     if (typeid(camera) == typeid(Dynamic_Camera))
     {
         glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
@@ -84,6 +95,8 @@ int main()
         return -1;
     }
 
+    //-----------------------------------------------------------------------------
+
     float quadVertices[] = {
     // pos          // texcoords
    -0.5f, -0.5f,    0.0f, 0.0f,
@@ -92,7 +105,7 @@ int main()
     0.5f,  0.5f,    1.0f, 1.0f
     };
 
-    std::vector<PointInstance> instances = createStars(1500, 0.3f, 50.0f);
+    std::vector<PointInstance> instances = createStars(3000, 0.3f, 75.0f);
 
     unsigned int pointVAO;
     unsigned int pointQuadVBO; 
@@ -168,8 +181,8 @@ int main()
         // seting up mvp matrix to pass to shaders
         glm::mat4 view;// = glm::mat4(1.0f);
         view = camera.GetViewMatrix();
-        glm::mat4 projection;
-        projection = glm::perspective(glm::radians(45.0f), 800.0f / 600.0f, 0.1f, 100.0f);
+        //glm::mat4 projection;
+        //projection = glm::perspective(glm::radians(45.0f), static_cast<float>(SRC_WIDTH) / static_cast<float>(SRC_HEIGHT), 0.1f, 100.0f);
         //projection = glm::ortho(0.0f, 800.0f, 0.0f, 600.0f, 0.1f, 100.0f);
 
         // Drawing Sphere
@@ -208,7 +221,33 @@ int main()
 void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 {
     glViewport(0, 0, width, height);
+    projection = glm::perspective(glm::radians(45.0f), static_cast<float>(width) / static_cast<float>(height), 0.1f, 100.0f);
 }
+
+void fullscreenToggle(GLFWwindow *window)
+{
+    GLFWmonitor* monitor = glfwGetPrimaryMonitor();
+    const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+    if(isFullscreen)
+    {
+        isFullscreen = false;
+        // Restore previous window position and size
+        glfwSetWindowMonitor(window, NULL,
+                             windowed_xpos, windowed_ypos,
+                             windowed_width, windowed_height,
+                             GLFW_DONT_CARE);
+    }else
+    {
+        isFullscreen = true;
+
+        // Save window position and size before switching
+        glfwGetWindowPos(window, &windowed_xpos, &windowed_ypos);
+        glfwGetWindowSize(window, &windowed_width, &windowed_height);
+
+        glfwSetWindowMonitor(window, monitor, 0, 0, mode->width, mode->height, mode->refreshRate);
+    }
+}
+
 
 void processInput(GLFWwindow *window)
 {
@@ -218,27 +257,16 @@ void processInput(GLFWwindow *window)
         glfwSetWindowShouldClose(window, true);
     }
 
-    // adjsuts the miz value when up and down are pressed on the arrow keys
-    if(glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS){
-        pointSizeValue += 1.0;
-        printf("%f\n", pointSizeValue);
-        if(pointSizeValue > 100.0f){
-            pointSizeValue = 1.0f;
-        }
-        
+    // fullscreen window toggle
+    bool fKeyPressed = glfwGetKey(window, GLFW_KEY_F) == GLFW_PRESS;
+    if (fKeyPressed && !fKeyPressedLastFrame)
+    {
+        fullscreenToggle(window);
     }
-
-    if(glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS){
-        pointSizeValue -= 1.0;
-        printf("%f\n", pointSizeValue);
-        if(pointSizeValue < 2.0f){
-            pointSizeValue = 3.0f;
-        }
-    }
+    fKeyPressedLastFrame = fKeyPressed;
 
     // implements wasd to move camera around
     //const float cameraSpeed = 2.5f * deltaTime;
-    
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
     {
         camera.ProcessKeyboard(FORWARD, deltaTime);
