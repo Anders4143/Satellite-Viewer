@@ -8,6 +8,7 @@
 #include <my_libraries/triangle.h>
 #include <my_libraries/arrow.h>
 #include <my_libraries/sphere.h>
+#include <my_libraries/points.h>
 #include <shader/shader.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -25,7 +26,6 @@ float pointSizeValue = 0.2f;
 
 //Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
 Dynamic_Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
-glm::mat4 projection = glm::perspective(glm::radians(45.0f), static_cast<float>(SRC_WIDTH) / static_cast<float>(SRC_HEIGHT), 0.1f, 100.0f);
 
 bool firstMouse = true;
 float lastX =  SRC_WIDTH / 2.0;
@@ -44,10 +44,10 @@ int windowed_width = 800;
 int windowed_height = 600;
 
 
-struct PointInstance {
+/*struct PointInstance {
     glm::vec3 pos;   // Center of the point
     float size;      // Size of the point (scale factor)
-};
+};*/
 
 //-------------------------------------------------------------------------
 //-------------------------------------------------------------------------
@@ -95,60 +95,18 @@ int main()
         return -1;
     }
 
-    //-----------------------------------------------------------------------------
 
-    float quadVertices[] = {
-    // pos          // texcoords
-   -0.5f, -0.5f,    0.0f, 0.0f,
-    0.5f, -0.5f,    1.0f, 0.0f,
-   -0.5f,  0.5f,    0.0f, 1.0f,
-    0.5f,  0.5f,    1.0f, 1.0f
-    };
-
-    std::vector<PointInstance> instances = createStars(3000, 0.3f, 75.0f);
-
-    unsigned int pointVAO;
-    unsigned int pointQuadVBO; 
-    unsigned int pointInstanceVBO;
-
-    glGenVertexArrays(1, &pointVAO);
-    glBindVertexArray(pointVAO);
-
-    //setting up quad buffers
-    glGenBuffers(1, &pointQuadVBO);
-    glBindBuffer(GL_ARRAY_BUFFER, pointQuadVBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), quadVertices, GL_STATIC_DRAW);
-
-    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4*sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-
-    glVertexAttribPointer(3, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
-    glEnableVertexAttribArray(3);
-    
-    //setting up instance buffers
-    glGenBuffers(1, &pointInstanceVBO);
-    glBindBuffer(GL_ARRAY_BUFFER, pointInstanceVBO);
-    glBufferData(GL_ARRAY_BUFFER, instances.size() * sizeof(PointInstance), instances.data(), GL_STATIC_DRAW);
-
-    // layout(location = 1): instance position (vec3)
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(PointInstance), (void*)0);
-    glEnableVertexAttribArray(1);
-    glVertexAttribDivisor(1, 1); // Per-instance
-
-    // layout(location = 2): instance size (float)
-    glVertexAttribPointer(2, 1, GL_FLOAT, GL_FALSE, sizeof(PointInstance), (void*)(offsetof(PointInstance, size)));
-    glEnableVertexAttribArray(2);
-    glVertexAttribDivisor(2, 1); // Per-instance
 
 //----------------------------------------------------------------------------
+    // setttign the pojreciton matrix of the camera object
+    camera.setProjectionMat(SRC_WIDTH, SRC_HEIGHT);
     // using sharder program
     Shader sphereShader("resources/shaders/sphere.vs", "resources/shaders/sphere.fs");
-    Shader pointShader("resources/shaders/point.vs", "resources/shaders/point.fs");
     
     //-------------------------uncomment to draw in wirefram polygons
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
-    //Arrow arrow(1.0, glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, -1.0, 0.0));
+    Points stars(createStars(3000, 0.3f, 75.0f), glm::vec3(1.0, 1.0, 1.0));
     Sphere sphere;//(1.0f, glm::vec3(0.0f, 0.0f, 0.0f));
 
     //render loop
@@ -181,7 +139,7 @@ int main()
         // seting up mvp matrix to pass to shaders
         glm::mat4 view;// = glm::mat4(1.0f);
         view = camera.GetViewMatrix();
-        //glm::mat4 projection;
+        glm::mat4 projection = camera.getProjectionMat();
         //projection = glm::perspective(glm::radians(45.0f), static_cast<float>(SRC_WIDTH) / static_cast<float>(SRC_HEIGHT), 0.1f, 100.0f);
         //projection = glm::ortho(0.0f, 800.0f, 0.0f, 600.0f, 0.1f, 100.0f);
 
@@ -195,23 +153,11 @@ int main()
         glBindVertexArray(sphereVAO);
         glDrawElements(GL_TRIANGLES, 2*sphere.GetMesh().GetNumEdges(), GL_UNSIGNED_INT, 0);
 
-
-        //drawing points
-        pointShader.use();
-        pointShader.setMat4("view", view);
-        pointShader.setMat4("projection", projection);
-        pointShader.setVec3("cameraRight", camera.Right);
-        pointShader.setVec3("cameraUp", camera.Up);
-        glBindVertexArray(pointVAO);
-        glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, instances.size());
+        stars.Draw(&camera);
         
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
-
-    glDeleteVertexArrays(1, &pointVAO);
-    glDeleteBuffers(1, &pointInstanceVBO);
-    glDeleteBuffers(1, &pointQuadVBO);
 
     glfwTerminate();
     return 0;
@@ -221,7 +167,7 @@ int main()
 void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 {
     glViewport(0, 0, width, height);
-    projection = glm::perspective(glm::radians(45.0f), static_cast<float>(width) / static_cast<float>(height), 0.1f, 100.0f);
+    camera.setProjectionMat(width, height);
 }
 
 void fullscreenToggle(GLFWwindow *window)

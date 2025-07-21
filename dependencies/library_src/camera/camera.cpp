@@ -26,6 +26,17 @@ glm::mat4 Camera::GetViewMatrix()
     return glm::lookAt(Position, Position + Front, Up);
 }
 
+//prjection matrix getters and setters
+void Camera::setProjectionMat(unsigned int width, unsigned int height)
+{
+    Projection = glm::perspective(glm::radians(45.0f), static_cast<float>(width) / static_cast<float>(height), 0.1f, 100.0f);;
+}
+
+glm::mat4 Camera::getProjectionMat()
+{
+    return Projection;
+}
+
 // calculates the front vector from the Camera's (updated) Euler Angles
 void Camera::updateCameraVectors()
 {
