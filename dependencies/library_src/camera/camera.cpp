@@ -1,4 +1,6 @@
 #include <camera/camera.h>
+
+const float far_frustrum = 1000.f;
  
 // constructor with vectors
 // the operation done after the ':' assign the attributes of the camera class
@@ -29,7 +31,7 @@ glm::mat4 Camera::GetViewMatrix()
 //prjection matrix getters and setters
 void Camera::setProjectionMat(unsigned int width, unsigned int height)
 {
-    Projection = glm::perspective(glm::radians(45.0f), static_cast<float>(width) / static_cast<float>(height), 0.1f, 100.0f);;
+    Projection = glm::perspective(glm::radians(45.0f), static_cast<float>(width) / static_cast<float>(height), 0.1f, far_frustrum);;
 }
 
 glm::mat4 Camera::getProjectionMat()

@@ -95,6 +95,28 @@ int main()
         return -1;
     }
 
+//----------------------------------------------------------------------------
+    unsigned int texture;
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); // Optional: prevent seam at poles
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    int width, height, nrChannels;
+    //Users/andersryan/Desktop/OpenGL/Set_UP/resources/textures/earthmap1k.jpg
+    unsigned char *data = stbi_load("resources/textures/earthmap1k.jpg", &width, &height, &nrChannels, 0);
+    if (data)
+    {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+    else{
+        std::cout << "Failed to load texture" << std::endl;
+    }
+    stbi_image_free(data);
 
 
 //----------------------------------------------------------------------------
@@ -105,11 +127,16 @@ int main()
     
     //-------------------------uncomment to draw in wirefram polygons
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+    Points stars(createStars(4000, 2.5f, 750.0f), glm::vec3(1.0, 1.0, 1.0));
 
-    Points stars(createStars(3000, 0.3f, 75.0f), glm::vec3(1.0, 1.0, 1.0));
+    glm::vec3 light_position = glm::vec3(8.0, 0.0, 0.0);
+    glm::vec3 light_color = glm::vec3(1.0, 1.0, 1.0);
+    Points light({light_position, 1.0}, light_color);
+    //Points Sattelites(createStars(200, 0.1f, 1.1f), glm::vec3(1.0, 1.0, 0.0));
     Sphere sphere;//(1.0f, glm::vec3(0.0f, 0.0f, 0.0f));
+    glm::vec3 sphere_color = glm::vec3(0.0, 0.8, 0.6);
 
-    //render loop
+    //render loop 
     //-----------
     while(!glfwWindowShouldClose(window))
     {
@@ -143,18 +170,25 @@ int main()
         //projection = glm::perspective(glm::radians(45.0f), static_cast<float>(SRC_WIDTH) / static_cast<float>(SRC_HEIGHT), 0.1f, 100.0f);
         //projection = glm::ortho(0.0f, 800.0f, 0.0f, 600.0f, 0.1f, 100.0f);
 
+        stars.Draw(&camera);
+
+        light.Draw(&camera);
+
         // Drawing Sphere
         sphereShader.use();
         sphereShader.setMat4("view", view);
         sphereShader.setMat4("projection", projection);
+        sphereShader.setVec3("objectColor",sphere_color);
+        sphereShader.setVec3("lightColor", light_color);
+        sphereShader.setVec3("lightPos", light_position);
+        sphereShader.setVec3("viewPos", camera.Position);
         GLuint sphereVAO = sphere.GetMesh().GetVAO();
         glm::mat4 model = sphere.GetModelMatrix();
         sphereShader.setMat4("model", model);
+        glBindTexture(GL_TEXTURE_2D, texture);
         glBindVertexArray(sphereVAO);
         glDrawElements(GL_TRIANGLES, 2*sphere.GetMesh().GetNumEdges(), GL_UNSIGNED_INT, 0);
 
-        stars.Draw(&camera);
-        
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
@@ -263,12 +297,13 @@ void mouse_callback(GLFWwindow* window, double xpos, double ypos)
 std::vector<PointInstance> createStars(int amount, float size_max, float radius)
 {
     //float radius = 20.0;
+    float sizeLowerBound = size_max*0.5;
     std::vector<PointInstance> stars;
 
     for(int i = 0; i < amount; i++){
         float u = M_PI * static_cast<float>(rand())/static_cast<float>(RAND_MAX);
         float v = M_PI * static_cast<float>(rand())/static_cast<float>(RAND_MAX);
-        float size = size_max * static_cast<float>(rand())/static_cast<float>(RAND_MAX);
+        float size = sizeLowerBound + (size_max - sizeLowerBound) * static_cast<float>(rand())/static_cast<float>(RAND_MAX);
         
         float theta = 2.0 * M_PI * u;
         float phi = acos(2.0f * v - 1.0f);

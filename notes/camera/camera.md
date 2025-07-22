@@ -6,7 +6,7 @@
 2. the direction its looking
 3. a vector pointing to the right 
 4. a vector pointing upwards from the camera
-- we are creating a coordinate ssytem with 3 perpindiculare unit axis
+- we are creating a coordinate system with 3 perpindiculare unit axis
 
 ### Camera Position
 - defined by a vector in world space that points to the camera position

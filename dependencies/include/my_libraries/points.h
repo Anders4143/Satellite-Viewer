@@ -25,6 +25,7 @@ public:
     
     
     Points(std::vector<PointInstance> instances, glm::vec3 color);
+    Points(PointInstance instance, glm::vec3 color);
     ~Points();
 
     void setColor(glm::vec3 color);

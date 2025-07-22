@@ -10,14 +10,14 @@
 class Sphere : public Model
 {
     private:
-        GLfloat m_radius;
+        float m_radius;
         glm::vec3 m_center;
 
-        void UVSphereMesh(const GLfloat radius, const GLuint numU, const GLuint numv, Mesh &mesh);
+        void UVSphereMesh(const float radius, const unsigned int numU, const unsigned int numv, Mesh &mesh);
 
     public:
 
         Sphere();
 
-        Sphere(GLfloat radius, glm::vec3 position);
+        Sphere(float radius, glm::vec3 position);
 };
