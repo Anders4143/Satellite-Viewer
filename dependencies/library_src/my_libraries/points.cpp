@@ -46,8 +46,10 @@ Points::Points(std::vector<PointInstance> instances, glm::vec3 color) : pointSha
     glEnableVertexAttribArray(2);
     glVertexAttribDivisor(2, 1); // Per-instance
 
-    glBindVertexArray(0);
+    //glBindVertexArray(0);
 }
+
+
 
 Points::Points(PointInstance instance, glm::vec3 color) : pointShader("resources/shaders/point.vs", "resources/shaders/point.fs")
 {
@@ -82,7 +84,7 @@ Points::Points(PointInstance instance, glm::vec3 color) : pointShader("resources
     glEnableVertexAttribArray(2);
     glVertexAttribDivisor(2, 1); // Per-instance
 
-    glBindVertexArray(0);
+    //glBindVertexArray(0);
 }
 
 Points::~Points()
@@ -90,7 +92,6 @@ Points::~Points()
     glDeleteVertexArrays(1, &VAO);
     glDeleteBuffers(1, &instancesVBO);
     glDeleteBuffers(1, &quadVBO);
-
 }
 
 void Points::setColor(glm::vec3 color)
@@ -100,12 +101,104 @@ void Points::setColor(glm::vec3 color)
 
 void Points::Draw(Camera *myCamera)
 {
-    pointShader.use();
-    pointShader.setMat4("view", myCamera->GetViewMatrix());
-    pointShader.setMat4("projection", myCamera->getProjectionMat());
-    pointShader.setVec3("cameraRight", myCamera->Right);
-    pointShader.setVec3("cameraUp", myCamera->Up);
-    pointShader.setVec3("color", pointColor);
-    glBindVertexArray(VAO);
-    glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, num_instances);
+    if(num_instances != 0){
+        pointShader.use();
+        pointShader.setMat4("view", myCamera->GetViewMatrix());
+        pointShader.setMat4("projection", myCamera->getProjectionMat());
+        pointShader.setVec3("cameraRight", myCamera->Right);
+        pointShader.setVec3("cameraUp", myCamera->Up);
+        pointShader.setVec3("color", pointColor);
+        glBindVertexArray(VAO);
+        glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, num_instances);
+    }
+}
+
+//--------------------------------------------------------------------------------
+const glm::vec3 satColor = glm::vec3(0.8, 0.8, 0.0);
+const float sat_size = 0.025f;
+const double DEG2RAD = M_PI / 180.0; 
+const float earth_radius = 6371.0f; //km
+
+
+Satellite::Satellite(Tle data) : 
+//Points({glm::vec3(-8.0, 0.0, 0.0), sat_size}, satColor),
+sat_tle(data), 
+sgp4(SGP4(data)), 
+sat_instance({calculate_position(data), sat_size}),
+sat_point({calculate_position(data), sat_size}, satColor)
+{
+
+}
+
+void Satellite::Draw(Camera *myCamera)
+{
+    updateInstanceVBO();
+    sat_point.Draw(myCamera);
+}
+
+void Satellite::updateInstanceVBO()
+{
+    position_update();
+    PointInstance data;
+    data.pos = sat_instance.pos;
+    data.size = sat_size;
+    glBindBuffer(GL_ARRAY_BUFFER, sat_point.instancesVBO);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(PointInstance), &data);
+}
+
+glm::vec3 Satellite::calculate_position(Tle data)
+{
+    DateTime now = DateTime::Now();
+    double julian = now.ToJulian();
+    SGP4 sgp4(data);
+    Eci eci = sgp4.FindPosition(now);
+    Vector position = eci.Position();
+
+    glm::vec3 position_eci = glm::vec3(position.x, position.y, position.z);
+    glm::vec3 position_ecef;
+    //glm::vec3 position_opengl;
+
+    Satellite::ECItoECEF(position_eci, julian, position_ecef);
+    //ecef coordinate system has z through the earths pole however is the opengl the y axis
+    //points throught the norht pole. there gor i roate the coordinates given to correct fo this
+    glm::vec3 opengl_coords = glm::vec3(position_ecef.x, position_ecef.z, -position.y);
+    return (opengl_coords/earth_radius);
+}
+    
+
+void Satellite::position_update()
+{
+    DateTime now = DateTime::Now();
+    double julian = now.ToJulian();
+    Eci eci = sgp4.FindPosition(now);
+    Vector sgp4_position = eci.Position();
+
+    glm::vec3 position_eci = glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z);
+    glm::vec3 position_ecef;
+
+    Satellite::ECItoECEF(position_eci, julian, position_ecef);
+    //ecef coordinate system has z through the earths pole however is the opengl the y axis
+    //points throught the norht pole. there gor i roate the coordinates given to correct fo this
+    glm::vec3 opengl_coords = glm::vec3(position_ecef.x, position_ecef.z, -position_ecef.y);
+    sat_instance.pos = opengl_coords/earth_radius;
+}
+
+
+void Satellite::ECItoECEF(glm::vec3 eci, double jd, glm::vec3 &ecef)
+{
+    double gmst = Satellite::GMST(jd);
+    double theta = gmst * DEG2RAD;
+
+    ecef.x =  cos(theta) * eci.x + sin(theta) * eci.y;
+    ecef.y = -sin(theta) * eci.x + cos(theta) * eci.y;
+    ecef.z = eci.z; // No rotation in Z
+}
+
+double Satellite::GMST(double jd)
+{
+    double d = jd - 2451545.0;
+    double gmst = 280.46061837 + 360.98564736629 * d;
+    gmst = fmod(gmst, 360.0);
+    if (gmst < 0) gmst += 360.0;
+    return gmst;
 }

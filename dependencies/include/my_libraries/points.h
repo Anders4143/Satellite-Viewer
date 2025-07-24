@@ -9,10 +9,19 @@
 #include <cmath>
 #include <iostream>
 
+#include <libsgp4/SGP4.h>
+#include <libsgp4/Tle.h>
+#include <libsgp4/DateTime.h>
+#include <libsgp4/CoordTopocentric.h>
+#include <libsgp4/CoordGeodetic.h>
+#include <libsgp4/Observer.h>
+
 struct PointInstance {
     glm::vec3 pos;   // Center of the point
     float size;      // Size of the point (scale factor)
 };
+
+using namespace libsgp4;
 
 
 class Points
@@ -21,15 +30,36 @@ public:
     Shader pointShader;
     unsigned int VAO, quadVBO, instancesVBO;
     glm::vec3 pointColor;
-    int num_instances;
+    unsigned int num_instances;
     
     
     Points(std::vector<PointInstance> instances, glm::vec3 color);
     Points(PointInstance instance, glm::vec3 color);
-    ~Points();
+    virtual ~Points();// = default;
 
     void setColor(glm::vec3 color);
-    void Draw(Camera *myCamera);
-
+    virtual void Draw(Camera *myCamera);
 };
 
+class Satellite// : public Points
+{
+public:
+    Tle sat_tle;
+    SGP4 sgp4;
+    PointInstance sat_instance;
+    Points sat_point;
+    
+    Satellite(Tle data);
+
+
+    static void ECItoECEF(glm::vec3 eci, double jd, glm::vec3 &ecef);
+    static double GMST(double jd);
+
+    //void Draw(Camera *myCamera) override;
+    void Draw(Camera *myCamera);
+
+private:
+    void position_update();
+    static glm::vec3 calculate_position(Tle data);
+    void updateInstanceVBO();
+};

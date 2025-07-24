@@ -76,6 +76,7 @@
         "semaphore": "cpp",
         "stop_token": "cpp",
         "text_encoding": "cpp",
-        "__node_handle": "cpp"
+        "__node_handle": "cpp",
+        "__hash_table": "cpp"
     }
 }
