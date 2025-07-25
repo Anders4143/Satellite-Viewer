@@ -163,6 +163,46 @@ int main()
         std::cout << "Failed to load texture" << std::endl;
     }
     stbi_image_free(data);
+
+    unsigned int texture2;
+    glGenTextures(1, &texture2);
+    glBindTexture(GL_TEXTURE_2D, texture2);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); // Optional: prevent seam at poles
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    unsigned char* data2 = stbi_load("resources/textures/8k_earth_nightmap.jpg", &width, &height, &nrChannels, 0);
+    if (data2)
+    {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data2);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+    else{
+        std::cout << "Failed to load texture" << std::endl;
+    }
+    stbi_image_free(data2);
+
+    unsigned int texture3;
+    glGenTextures(1, &texture3);
+    glBindTexture(GL_TEXTURE_2D, texture3);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); // Optional: prevent seam at poles
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    unsigned char* data3 = stbi_load("resources/textures/8k_earth_clouds.jpg", &width, &height, &nrChannels, 0);
+    if (data3)
+    {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data2);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+    else{
+        std::cout << "Failed to load texture" << std::endl;
+    }
+    stbi_image_free(data3);
 //----------------------------------------------------------------------------
     // setttign the pojreciton matrix of the camera object
     camera.setProjectionMat(SRC_WIDTH, SRC_HEIGHT);
@@ -223,9 +263,7 @@ int main()
         processInput(window);
 
         // rendering commands
-        glEnable(GL_DEPTH_TEST);
-        //glDisable(GL_DEPTH_TEST);
-        //glDisable(GL_CULL_FACE);    
+        glEnable(GL_DEPTH_TEST);   
         glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -233,8 +271,6 @@ int main()
         glm::mat4 view;// = glm::mat4(1.0f);
         view = camera.GetViewMatrix();
         glm::mat4 projection = camera.getProjectionMat();
-        //projection = glm::perspective(glm::radians(45.0f), static_cast<float>(SRC_WIDTH) / static_cast<float>(SRC_HEIGHT), 0.1f, 100.0f);
-        //projection = glm::ortho(0.0f, 800.0f, 0.0f, 600.0f, 0.1f, 100.0f);
 
         for (auto& sat : satellites)
         {
@@ -257,11 +293,20 @@ int main()
         sphereShader.setVec3("lightColor", light_color);
         sphereShader.setVec3("lightPos", light_position);
         sphereShader.setVec3("viewPos", camera.Position);
+        sphereShader.setInt("dayTexture",0);
+        sphereShader.setInt("nightTexture",1);
+        sphereShader.setInt("cloudTexture",2);
+        sphereShader.setFloat("time",glfwGetTime());
         GLuint earthVAO = earth.GetMesh().GetVAO();
         glm::mat4 model = earth.GetModelMatrix();
         model = glm::rotate(model, glm::radians(180.0f), glm::vec3(0.0, 1.0, 0.0));
         sphereShader.setMat4("model", model);
+        glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, texture);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, texture2);
+        glActiveTexture(GL_TEXTURE2);
+        glBindTexture(GL_TEXTURE_2D, texture3);
         glBindVertexArray(earthVAO);
         glDrawElements(GL_TRIANGLES, 2*earth.GetMesh().GetNumEdges(), GL_UNSIGNED_INT, 0);
 
