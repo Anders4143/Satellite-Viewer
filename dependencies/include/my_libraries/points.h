@@ -16,6 +16,8 @@
 #include <libsgp4/CoordGeodetic.h>
 #include <libsgp4/Observer.h>
 
+#include <my_libraries/line.h>
+
 struct PointInstance {
     glm::vec3 pos;   // Center of the point
     float size;      // Size of the point (scale factor)
@@ -48,6 +50,7 @@ public:
     SGP4 sgp4;
     PointInstance sat_instance;
     Points sat_point;
+    Line orbit;
     
     Satellite(Tle data);
 
@@ -62,4 +65,6 @@ private:
     void position_update();
     static glm::vec3 calculate_position(Tle data);
     void updateInstanceVBO();
+    std::vector<glm::vec3> initialize_orbit(Tle data);
+    static glm::vec3 eci2opengl(glm::vec3 eci);
 };

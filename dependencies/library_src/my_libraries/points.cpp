@@ -125,15 +125,16 @@ Satellite::Satellite(Tle data) :
 sat_tle(data), 
 sgp4(SGP4(data)), 
 sat_instance({calculate_position(data), sat_size}),
-sat_point({calculate_position(data), sat_size}, satColor)
+sat_point({calculate_position(data), sat_size}, satColor),
+orbit(initialize_orbit(data))
 {
-
 }
 
 void Satellite::Draw(Camera *myCamera)
 {
     updateInstanceVBO();
     sat_point.Draw(myCamera);
+    orbit.Draw(myCamera);
 }
 
 void Satellite::updateInstanceVBO()
@@ -155,13 +156,10 @@ glm::vec3 Satellite::calculate_position(Tle data)
     Vector position = eci.Position();
 
     glm::vec3 position_eci = glm::vec3(position.x, position.y, position.z);
-    glm::vec3 position_ecef;
-    //glm::vec3 position_opengl;
 
-    Satellite::ECItoECEF(position_eci, julian, position_ecef);
-    //ecef coordinate system has z through the earths pole however is the opengl the y axis
+    //eci coordinate system has z through the earths pole however is the opengl the y axis
     //points throught the norht pole. there gor i roate the coordinates given to correct fo this
-    glm::vec3 opengl_coords = glm::vec3(position_ecef.x, position_ecef.z, -position.y);
+    glm::vec3 opengl_coords = glm::vec3(position_eci.x, position_eci.z, -position_eci.y);
     return (opengl_coords/earth_radius);
 }
     
@@ -175,11 +173,11 @@ void Satellite::position_update()
 
     glm::vec3 position_eci = glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z);
     glm::vec3 position_ecef;
-
-    Satellite::ECItoECEF(position_eci, julian, position_ecef);
-    //ecef coordinate system has z through the earths pole however is the opengl the y axis
+    ECItoECEF(position_eci, julian, position_ecef);
+    //eci coordinate system has z through the earths pole however is the opengl the y axis
     //points throught the norht pole. there gor i roate the coordinates given to correct fo this
-    glm::vec3 opengl_coords = glm::vec3(position_ecef.x, position_ecef.z, -position_ecef.y);
+    glm::vec3 opengl_coords = glm::vec3(position_eci.x, position_eci.z, -position_eci.y);
+    //glm::vec3 opengl_coords = glm::vec3(position_ecef.x, position_ecef.z, -position_ecef.y);
     sat_instance.pos = opengl_coords/earth_radius;
 }
 
@@ -201,4 +199,27 @@ double Satellite::GMST(double jd)
     gmst = fmod(gmst, 360.0);
     if (gmst < 0) gmst += 360.0;
     return gmst;
+}
+
+glm::vec3 Satellite::eci2opengl(glm::vec3 eci)
+{
+    return glm::vec3(eci.x, eci.z, -eci.y)/earth_radius;
+}
+
+std::vector<glm::vec3> Satellite::initialize_orbit(Tle data)
+{
+    SGP4 orbit_sgp4(data);
+    std::vector<glm::vec3> points;
+    double mean_motion = sat_tle.MeanMotion();
+    double period = (60*24)/mean_motion; //period in minutes
+    DateTime now = DateTime::Now();
+    DateTime one_orbit = now.AddMinutes(period);
+    while(now < one_orbit)
+    {
+        Eci eci = orbit_sgp4.FindPosition(now);
+        Vector sgp4_position = eci.Position();
+        points.push_back(eci2opengl(glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z)));
+        now = now.AddMinutes(1.0);
+    }
+    return points;
 }

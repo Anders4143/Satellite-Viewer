@@ -5,7 +5,6 @@ in vec3 Normal;
 in vec3 FragPos;
 in vec2 TexCoord;
 
-uniform vec3 objectColor;
 uniform vec3 lightColor;
 uniform vec3 lightPos;
 uniform vec3 viewPos;
@@ -21,7 +20,7 @@ void main()
     vec2 flippedUV = vec2(1.0 - TexCoord.x, TexCoord.y);
     //vec3 color = texture(ourTexture, flippedUV ).rgb;
 
-    float ambientStrength = 0.2;
+    float ambientStrength = 0.1;
     vec3 ambient = ambientStrength * lightColor;
 
     vec3 norm = normalize(Normal);
@@ -49,8 +48,7 @@ void main()
     vec3 emission = lowTex * nightLightMask * 1.3; // scale to boost intensity
 
     // Determine if we're on the dark side
-    float facingAway = smoothstep(0.3, 1.0, 1.0 - dot(norm, lightDir));
-    //step(dot(norm, lightDir), 0.05); // 1 if shadowed, 0 if lit
+    float facingAway = smoothstep(0.3, 0.8, 1.0 - dot(norm, lightDir));
     emission *= facingAway;
 
     //creating cloud mask

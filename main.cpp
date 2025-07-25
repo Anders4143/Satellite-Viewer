@@ -15,6 +15,7 @@
 #include <my_libraries/sphere.h>
 #include <my_libraries/points.h>
 #include <my_libraries/TSqueue.h>
+#include <my_libraries/Earth.h>
 #include <shader/shader.h>
 #include <camera/camera.h>
 //-------std c libraries
@@ -142,72 +143,11 @@ int main()
         return -1;
     }
 
-//----------------------------------------------------------------------------
-    unsigned int texture;
-    glGenTextures(1, &texture);
-    glBindTexture(GL_TEXTURE_2D, texture);
 
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); // Optional: prevent seam at poles
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    int width, height, nrChannels;
-    unsigned char *data = stbi_load("resources/textures/EarthTexture.png", &width, &height, &nrChannels, 0);
-    if (data)
-    {
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
-        glGenerateMipmap(GL_TEXTURE_2D);
-    }
-    else{
-        std::cout << "Failed to load texture" << std::endl;
-    }
-    stbi_image_free(data);
-
-    unsigned int texture2;
-    glGenTextures(1, &texture2);
-    glBindTexture(GL_TEXTURE_2D, texture2);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); // Optional: prevent seam at poles
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    unsigned char* data2 = stbi_load("resources/textures/8k_earth_nightmap.jpg", &width, &height, &nrChannels, 0);
-    if (data2)
-    {
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data2);
-        glGenerateMipmap(GL_TEXTURE_2D);
-    }
-    else{
-        std::cout << "Failed to load texture" << std::endl;
-    }
-    stbi_image_free(data2);
-
-    unsigned int texture3;
-    glGenTextures(1, &texture3);
-    glBindTexture(GL_TEXTURE_2D, texture3);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); // Optional: prevent seam at poles
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    unsigned char* data3 = stbi_load("resources/textures/8k_earth_clouds.jpg", &width, &height, &nrChannels, 0);
-    if (data3)
-    {
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data2);
-        glGenerateMipmap(GL_TEXTURE_2D);
-    }
-    else{
-        std::cout << "Failed to load texture" << std::endl;
-    }
-    stbi_image_free(data3);
 //----------------------------------------------------------------------------
     // setttign the pojreciton matrix of the camera object
     camera.setProjectionMat(SRC_WIDTH, SRC_HEIGHT);
     // using sharder program
-    Shader sphereShader("resources/shaders/sphere.vs", "resources/shaders/sphere.fs");
     
     //-------------------------uncomment to draw in wirefram polygons
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
@@ -216,19 +156,13 @@ int main()
 
     glm::vec3 light_position = glm::vec3(8.0, 0.0, 0.0);
     glm::vec3 light_color = glm::vec3(1.0, 1.0, 1.0);
+
     Points light({light_position, 1.0}, light_color);
-    //Points Sattelites(createStars(200, 0.1f, 1.1f), glm::vec3(1.0, 1.0, 0.0));
-    Sphere earth;//(1.0f, glm::vec3(0.0f, 0.0f, 0.0f));
-    glm::vec3 sphere_color = glm::vec3(0.0, 0.8, 0.6);
+    Earth earth;
 
     //make sure we have a current cookie
     cookie_setup();
-    
     //thread to take noradid and make api request
-    //Tle issData = get_TLE_request(iss_norad);
-    //Tle carbonObsvData = get_TLE_request(carbon_obsv_2_norad);
-    //Satellite iss_sat(issData);
-    //Satellite carbon_sat(carbonObsvData);
     std::vector<std::unique_ptr<Satellite>> satellites;
     std::thread t1(get_user_input);
 
@@ -258,7 +192,6 @@ int main()
             Tle data = dataQueue.pop();
             satellites.emplace_back(new Satellite(data));
         }
-
         //input
         processInput(window);
 
@@ -267,48 +200,21 @@ int main()
         glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        // seting up mvp matrix to pass to shaders
-        glm::mat4 view;// = glm::mat4(1.0f);
-        view = camera.GetViewMatrix();
-        glm::mat4 projection = camera.getProjectionMat();
+        //pos_x.Draw(&camera);
+        //pos_y.Draw(&camera);
+        //pos_z.Draw(&camera);
 
         for (auto& sat : satellites)
         {
             sat->Draw(&camera);
         }
 
-        //pos_x.Draw(&camera);
-        //pos_y.Draw(&camera);
-        //pos_z.Draw(&camera);
-
         stars.Draw(&camera);
 
         light.Draw(&camera);
 
-        // Drawing Sphere
-        sphereShader.use();
-        sphereShader.setMat4("view", view);
-        sphereShader.setMat4("projection", projection);
-        sphereShader.setVec3("objectColor",sphere_color);
-        sphereShader.setVec3("lightColor", light_color);
-        sphereShader.setVec3("lightPos", light_position);
-        sphereShader.setVec3("viewPos", camera.Position);
-        sphereShader.setInt("dayTexture",0);
-        sphereShader.setInt("nightTexture",1);
-        sphereShader.setInt("cloudTexture",2);
-        sphereShader.setFloat("time",glfwGetTime());
-        GLuint earthVAO = earth.GetMesh().GetVAO();
-        glm::mat4 model = earth.GetModelMatrix();
-        model = glm::rotate(model, glm::radians(180.0f), glm::vec3(0.0, 1.0, 0.0));
-        sphereShader.setMat4("model", model);
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, texture);
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, texture2);
-        glActiveTexture(GL_TEXTURE2);
-        glBindTexture(GL_TEXTURE_2D, texture3);
-        glBindVertexArray(earthVAO);
-        glDrawElements(GL_TRIANGLES, 2*earth.GetMesh().GetNumEdges(), GL_UNSIGNED_INT, 0);
+        // Drawing Earth
+        earth.Draw(&camera, light_position);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
