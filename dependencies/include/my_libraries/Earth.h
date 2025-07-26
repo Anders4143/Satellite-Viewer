@@ -4,7 +4,6 @@
 #include <camera/camera.h>
 #include <stb_image/stb_image.h>
 #include <GLFW/glfw3.h>
-//#include <string>
 #include <libsgp4/SGP4.h>
 #include <libsgp4/Tle.h>
 #include <libsgp4/DateTime.h>
