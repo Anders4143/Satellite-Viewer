@@ -32,7 +32,7 @@ void Earth::add_texture(const char* texturePath)
     textures.push_back(texture);
 }
 
-void Earth::Draw(Camera *sceneCamera, glm::vec3 sun_position)
+void Earth::Draw(Camera *sceneCamera)
 {
     earthShader.use();
     earthShader.setMat4("view", sceneCamera->GetViewMatrix());

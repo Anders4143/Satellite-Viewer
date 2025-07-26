@@ -24,7 +24,7 @@ public:
 
     Earth();
 
-    void Draw(Camera *sceneCamera, glm::vec3 sun_position);
+    void Draw(Camera *sceneCamera);
 private:
     void add_texture(const char* texturePath);
     float get_rotation();

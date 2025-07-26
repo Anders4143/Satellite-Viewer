@@ -154,10 +154,6 @@ int main()
     glm::vec3 white = glm::vec3(1.0, 1.0, 1.0 );
     Points stars(createStars(4000, 2.0f, 750.0f), white);
 
-    glm::vec3 light_position = glm::vec3(8.0, 0.0, 0.0);
-    glm::vec3 light_color = glm::vec3(1.0, 1.0, 1.0);
-
-    Points light({light_position, 1.0}, light_color);
     Earth earth;
 
     //make sure we have a current cookie
@@ -200,10 +196,6 @@ int main()
         glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        //pos_x.Draw(&camera);
-        //pos_y.Draw(&camera);
-        //pos_z.Draw(&camera);
-
         for (auto& sat : satellites)
         {
             sat->Draw(&camera);
@@ -211,10 +203,8 @@ int main()
 
         stars.Draw(&camera);
 
-        light.Draw(&camera);
-
         // Drawing Earth
-        earth.Draw(&camera, light_position);
+        earth.Draw(&camera);
 
         glfwSwapBuffers(window);
         glfwPollEvents();

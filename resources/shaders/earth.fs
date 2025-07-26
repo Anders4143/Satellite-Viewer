@@ -44,7 +44,7 @@ void main()
     vec3 cloudTex = texture(cloudTexture, movingUV).rgb;
 
     // Extract emission from night texture (bright areas only)
-    float nightLightMask = smoothstep(0.6, 1.0, lowTex.r + lowTex.g + lowTex.b); // crude threshold
+    float nightLightMask = smoothstep(0.8, 1.0, lowTex.r + lowTex.g + lowTex.b); // crude threshold
     vec3 emission = lowTex * nightLightMask * 1.3; // scale to boost intensity
 
     // Determine if we're on the dark side
