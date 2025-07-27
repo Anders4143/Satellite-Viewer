@@ -50,7 +50,8 @@ unsigned int SRC_HEIGHT = 600;
 float pointSizeValue = 0.2f;
 
 //Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
-Dynamic_Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
+//Dynamic_Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
+Orbit_Camera camera(2.0);
 
 bool app_running = true;
 
@@ -152,9 +153,10 @@ int main()
     //-------------------------uncomment to draw in wirefram polygons
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
     glm::vec3 white = glm::vec3(1.0, 1.0, 1.0 );
-    Points stars(createStars(4000, 2.0f, 750.0f), white);
+    Points stars(createStars(8000, 2.0f, 750.0f), white);
 
     Earth earth;
+    Sun sun;
 
     //make sure we have a current cookie
     cookie_setup();
@@ -169,6 +171,7 @@ int main()
     //-----------
     while(!glfwWindowShouldClose(window))
     {
+        //std::cout << glm::length(get_sun_position()) << std::endl;
         // per fram time logic
         if (firstFrame)
         {
@@ -203,8 +206,9 @@ int main()
 
         stars.Draw(&camera);
 
-        // Drawing Earth
+        // Drawing Earth and sun
         earth.Draw(&camera);
+        sun.Draw(&camera);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
@@ -309,7 +313,10 @@ void mouse_callback(GLFWwindow* window, double xpos, double ypos)
     xoffset *= sensitivity;
     yoffset *= sensitivity;
 
-    camera.ProcessMouseMovement(xoffset, yoffset);
+    if (typeid(camera) == typeid(Dynamic_Camera))
+    {
+        camera.ProcessMouseMovement(xoffset, yoffset);
+    }
 }  
 
 std::vector<PointInstance> createStars(int amount, float size_max, float radius)

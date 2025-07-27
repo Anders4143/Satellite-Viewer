@@ -1,5 +1,18 @@
 #include <my_libraries/Earth.h>
 
+const float earth_radius = 6371.0f; //km
+glm::vec3 sun_size = glm::vec3(109.2);
+
+glm::vec3 get_sun_position()
+{
+    DateTime now = DateTime::Now();
+    SolarPosition sun;
+    Eci eci_position = sun.FindPosition(now);
+    Vector pos = eci_position.Position();
+    glm::vec3 opengl_pos = glm::vec3(pos.x, pos.z, -pos.y);
+    return opengl_pos/earth_radius;
+};
+
 Earth::Earth() : earth(Sphere()), earthShader("resources/shaders/earth.vs", "resources/shaders/earth.fs")
 {
     add_texture("resources/textures/EarthTexture.png");
@@ -74,13 +87,48 @@ float Earth::get_rotation()
 }
 
 
-const float earth_radius = 6371.0f; //km
-glm::vec3 Earth::get_sun_position()
+Sun::Sun() : sun(Sphere()), sunShader("resources/shaders/sun.vs","resources/shaders/sun.fs")
 {
-    DateTime now = DateTime::Now();
-    SolarPosition sun;
-    Eci eci_position = sun.FindPosition(now);
-    Vector pos = eci_position.Position();
-    glm::vec3 opengl_pos = glm::vec3(pos.x, pos.z, -pos.y);
-    return opengl_pos/earth_radius;
+    add_texture("resources/textures/2k_sun.jpg");
+}
+
+void Sun::add_texture(const char* texturePath)
+{
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); // Optional: prevent seam at poles
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    int width, height, nrChannels;
+    unsigned char *data = stbi_load(texturePath, &width, &height, &nrChannels, 0);
+    if (data)
+    {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+    else{
+        std::cout << "Failed to load texture" << std::endl;
+    }
+    stbi_image_free(data);
+}
+
+void Sun::Draw(Camera *sceneCamera)
+{
+    sunShader.use();
+    sunShader.setMat4("projection",sceneCamera->getProjectionMat());
+    sunShader.setMat4("view",sceneCamera->GetViewMatrix());
+    glm::mat4 model = sun.GetModelMatrix();
+    model = glm::scale(model, sun_size);
+    glm::vec3 sun_pos = get_sun_position();
+    sun_pos = sun_pos/glm::vec3(125.0);
+    model = glm::translate(model, sun_pos);
+    sunShader.setMat4("model",model);
+    sunShader.setInt("sunTexture", 0);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glBindVertexArray(sun.GetMesh().GetVAO());
+    glDrawElements(GL_TRIANGLES, 2*sun.GetMesh().GetNumEdges(), GL_UNSIGNED_INT, 0);
 }
