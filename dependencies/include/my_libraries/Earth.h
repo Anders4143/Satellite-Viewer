@@ -14,6 +14,8 @@
 
 using namespace libsgp4;
 
+glm::vec3 get_sun_position();
+
 class Earth
 {
 public:
@@ -27,5 +29,18 @@ public:
 private:
     void add_texture(const char* texturePath);
     float get_rotation();
-    glm::vec3 get_sun_position();
+};
+
+class Sun
+{
+public:
+    Sphere sun;
+    Shader sunShader;
+    unsigned int texture;
+
+    Sun();
+
+    void Draw(Camera *sceneCamera);
+private:
+    void add_texture(const char* texturePath);
 };
