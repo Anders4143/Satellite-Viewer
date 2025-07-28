@@ -94,6 +94,4 @@ public:
     void ProcessKeyboard(Camera_Movement direction, float deltaTime) override;
 
     void ProcessMouseMovement(float xoffset, float yoffset, GLboolean constrainPitch = true);
-
-    void update_position();
 };

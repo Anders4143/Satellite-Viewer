@@ -163,17 +163,8 @@ void Orbit_Camera::ProcessKeyboard(Camera_Movement direction, float deltaTime)
     if (Pitch < -89.0f)
         Pitch = -89.0f;
 
-    //update_position();
     Position = orbit_point + sphericalToCartesian(orbit_radius, phi, theta);
     updateCameraVectors();
-}
-
-void Orbit_Camera::update_position()
-{
-    Position = orbit_point + sphericalToCartesian(orbit_radius, phi, theta);
-    Front = glm::normalize(orbit_point - Position);
-    Right = glm::normalize(glm::cross(Front, glm::vec3(0.0f, 1.0f, 0.0f)));
-    Up = glm::normalize(glm::cross(Right, Front));
 }
 
 void Orbit_Camera::ProcessMouseMovement(float xoffset, float yoffset, GLboolean constrainPitch)
