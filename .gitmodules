@@ -1,0 +1,3 @@
+[submodule "dependencies/include/imgui"]
+	path = dependencies/include/imgui
+	url = https://github.com/ocornut/imgui.git
