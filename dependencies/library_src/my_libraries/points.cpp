@@ -120,18 +120,21 @@ const double DEG2RAD = M_PI / 180.0;
 const float earth_radius = 6371.0f; //km
 
 
-Satellite::Satellite(Tle data) : 
+Satellite::Satellite(Tle data, DateTime timeVal) : 
 //Points({glm::vec3(-8.0, 0.0, 0.0), sat_size}, satColor),
 sat_tle(data), 
 sgp4(SGP4(data)), 
-sat_instance({calculate_position(data), sat_size}),
-sat_point({calculate_position(data), sat_size}, satColor),
-orbit(initialize_orbit(data))
+sat_instance({calculate_position(data, timeVal), sat_size}),
+sat_point({calculate_position(data, timeVal), sat_size}, satColor),
+orbit(initialize_orbit(data)),
+time(timeVal)
 {
 }
 
-void Satellite::Draw(Camera *myCamera)
+void Satellite::Draw(Camera *myCamera, double time_offset)
 {
+    time = DateTime::Now().AddHours(time_offset);
+    orbit.updateLine(update_orbit());
     updateInstanceVBO();
     sat_point.Draw(myCamera);
     orbit.Draw(myCamera);
@@ -147,12 +150,12 @@ void Satellite::updateInstanceVBO()
     glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(PointInstance), &data);
 }
 
-glm::vec3 Satellite::calculate_position(Tle data)
+glm::vec3 Satellite::calculate_position(Tle data, DateTime timeVal)
 {
-    DateTime now = DateTime::Now();
-    double julian = now.ToJulian();
+    //DateTime now = DateTime::Now();
+    double julian = timeVal.ToJulian();
     SGP4 sgp4(data);
-    Eci eci = sgp4.FindPosition(now);
+    Eci eci = sgp4.FindPosition(timeVal);
     Vector position = eci.Position();
 
     glm::vec3 position_eci = glm::vec3(position.x, position.y, position.z);
@@ -166,9 +169,9 @@ glm::vec3 Satellite::calculate_position(Tle data)
 
 void Satellite::position_update()
 {
-    DateTime now = DateTime::Now();
-    double julian = now.ToJulian();
-    Eci eci = sgp4.FindPosition(now);
+    //DateTime now = DateTime::Now();
+    double julian = time.ToJulian();
+    Eci eci = sgp4.FindPosition(time);
     Vector sgp4_position = eci.Position();
 
     glm::vec3 position_eci = glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z);
@@ -217,6 +220,23 @@ std::vector<glm::vec3> Satellite::initialize_orbit(Tle data)
     while(now < one_orbit)
     {
         Eci eci = orbit_sgp4.FindPosition(now);
+        Vector sgp4_position = eci.Position();
+        points.push_back(eci2opengl(glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z)));
+        now = now.AddMinutes(1.0);
+    }
+    return points;
+}
+
+std::vector<glm::vec3> Satellite::update_orbit()
+{
+    std::vector<glm::vec3> points;
+    double mean_motion = sat_tle.MeanMotion();
+    double period = (60*24)/mean_motion; //period in minutes
+    DateTime now = time;
+    DateTime one_orbit = now.AddMinutes(period);
+    while(now < one_orbit)
+    {
+        Eci eci = sgp4.FindPosition(now);
         Vector sgp4_position = eci.Position();
         points.push_back(eci2opengl(glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z)));
         now = now.AddMinutes(1.0);

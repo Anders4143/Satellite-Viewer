@@ -17,5 +17,7 @@ public:
     Line(std::vector<glm::vec3> vertices);
     ~Line();
 
+    void updateLine(std::vector<glm::vec3> new_line);
+
     void Draw(Camera *sceneCamera);
 };

@@ -174,9 +174,11 @@ int main()
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
     glm::vec3 white = glm::vec3(1.0, 1.0, 1.0 );
     Points stars(createStars(8000, 2.0f, 750.0f), white);
+    DateTime sceneTime = DateTime::Now();
+    float sceneTimeOffSet = 0.0;
 
-    Earth earth;
-    Sun sun;
+    Earth earth(sceneTime);
+    Sun sun(sceneTime);
 
     //make sure we have a current cookie
     cookie_setup();
@@ -212,10 +214,11 @@ int main()
         while (!dataQueue.empty()) 
         {
             Tle data = dataQueue.pop();
-            satellites.emplace_back(new Satellite(data));
+            satellites.emplace_back(new Satellite(data, sceneTime));
         }
         //input
         processInput(window);
+        float time_offset;
 
         // Start the Dear ImGui frame
         ImGui_ImplOpenGL3_NewFrame();
@@ -237,7 +240,8 @@ int main()
             ImGui::Checkbox("Demo Window", &show_demo_window);      // Edit bools storing our window open/close state
             ImGui::Checkbox("Another Window", &show_another_window);
 
-            ImGui::SliderFloat("float", &f, 0.0f, 1.0f);            // Edit 1 float using a slider from 0.0f to 1.0f
+            ImGui::SliderFloat("float", &time_offset, 0.0f, 24.0f);            // Edit 1 float using a slider from 0.0f to 1.0f
+            ImGui::Text("Date: %s", DateTime::Now().AddHours(static_cast<double>(time_offset)).ToString().c_str());
             ImGui::ColorEdit3("clear color", (float*)&clear_color); // Edit 3 floats representing a color
 
             if (ImGui::Button("Button"))                            // Buttons return true when clicked (most widgets return true when edited/activated)
@@ -267,14 +271,14 @@ int main()
 
         for (auto& sat : satellites)
         {
-            sat->Draw(&camera);
+            sat->Draw(&camera, static_cast<double>(time_offset));
         }
 
         stars.Draw(&camera);
 
         // Drawing Earth and sun
-        earth.Draw(&camera);
-        sun.Draw(&camera);
+        earth.Draw(&camera, static_cast<double>(time_offset));
+        sun.Draw(&camera, static_cast<double>(time_offset));
 
         // Rendering
         ImGui::Render();
