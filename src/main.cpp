@@ -112,6 +112,7 @@ json norad_satcat_request(const std::string &norad_id);
 json norad_gp_request(const std::string &norad_id);
 json request(const std::string &url);
 void get_user_input();
+void norad_api_request(std::string noradID);
 
 int main()
 {
@@ -175,7 +176,6 @@ int main()
     glm::vec3 white = glm::vec3(1.0, 1.0, 1.0 );
     Points stars(createStars(8000, 2.0f, 750.0f), white);
     DateTime sceneTime = DateTime::Now();
-    float sceneTimeOffSet = 0.0;
 
     Earth earth(sceneTime);
     Sun sun(sceneTime);
@@ -184,14 +184,9 @@ int main()
     cookie_setup();
     //thread to take noradid and make api request
     std::vector<std::unique_ptr<Satellite>> satellites;
-    std::thread t1(get_user_input);
+    //std::thread t1(get_user_input);
 
-    Points pos_x({glm::vec3(1.1,0.0,0.0), 0.2}, white);
-    Points pos_y({glm::vec3(0.0,1.1,0.0), 0.2}, glm::vec3(1.0, 0.0, 0.0));
-    Points pos_z({glm::vec3(0.0,0.0,1.1), 0.2}, glm::vec3(0.0, 1.0, 0.0));
     //render loop 
-    bool show_demo_window = true;
-    ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
     //-----------
     while(!glfwWindowShouldClose(window))
     {
@@ -223,30 +218,26 @@ int main()
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
-        // 1. Show the big demo window (Most of the sample code is in ImGui::ShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).
-        // 1. Show the big demo window (Most of the sample code is in ImGui::ShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).
-        if (show_demo_window)
-            ImGui::ShowDemoWindow(&show_demo_window);
 
-        // 2. Show a simple window that we create ourselves. We use a Begin/End pair to create a named window.
         {
-            static float f = 0.0f;
-            static int counter = 0;
             double high = 168.0;
             double low = 0.0;
 
-            ImGui::Begin("Hello, world!");                          // Create a window called "Hello, world!" and append into it.
+            ImGui::Begin("Satellite Manager");                          // Create a window called "Hello, world!" and append into it.
 
-            ImGui::Text("This is some useful text.");               // Display some text (you can use a format strings too)
-            ImGui::Checkbox("Demo Window", &show_demo_window);      // Edit bools storing our window open/close state
-
-            ImGui::SliderScalar("float", ImGuiDataType_Double, &time_offset, &low, &high, "%.5f+hrs");            // Edit 1 float using a slider from 0.0f to 1.0f
+            ImGui::SliderScalar("Time Slider(hrs)", ImGuiDataType_Double, &time_offset, &low, &high, "+%.5f hrs");            // Edit 1 float using a slider from 0.0f to 1.0f
             ImGui::Text("Date: %s", DateTime::Now().AddHours(time_offset).ToString().c_str());
 
-            if (ImGui::Button("Button"))                            // Buttons return true when clicked (most widgets return true when edited/activated)
-                counter++;
+            static char buf[32];
+            ImGui::InputText("Norad ID", buf, IM_ARRAYSIZE(buf), ImGuiInputTextFlags_CharsDecimal);
             ImGui::SameLine();
-            ImGui::Text("counter = %d", counter);
+            if (ImGui::Button("Add"))                            // Buttons return true when clicked (most widgets return true when edited/activated)
+            {
+                std::string norad_input = buf;
+                thread t(norad_api_request, norad_input);
+                t.detach();
+                buf[0] = '\0';
+            }
 
             ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
             ImGui::End();
@@ -588,4 +579,9 @@ void get_user_input()
 
         dataQueue.push(get_TLE_request(noradID));
     }
+}
+
+void norad_api_request(std::string noradID)
+{
+    dataQueue.push(get_TLE_request(noradID));
 }
