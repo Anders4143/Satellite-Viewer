@@ -32,3 +32,10 @@ void Line::Draw(Camera *sceneCamera)
     glBindVertexArray(VAO);
     glDrawArrays(GL_LINE_LOOP, 0, num_vertices);
 }
+
+void Line::updateLine(std::vector<glm::vec3> new_line)
+{
+    num_vertices = new_line.size();
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, 3*new_line.size()*sizeof(float), new_line.data());
+}

@@ -51,20 +51,22 @@ public:
     PointInstance sat_instance;
     Points sat_point;
     Line orbit;
+    DateTime time;
     
-    Satellite(Tle data);
+    Satellite(Tle data, DateTime timeVal);
 
 
     static void ECItoECEF(glm::vec3 eci, double jd, glm::vec3 &ecef);
     static double GMST(double jd);
 
     //void Draw(Camera *myCamera) override;
-    void Draw(Camera *myCamera);
+    void Draw(Camera *myCamera, double time_offset);
 
 private:
     void position_update();
-    static glm::vec3 calculate_position(Tle data);
+    static glm::vec3 calculate_position(Tle data, DateTime timeVal);
     void updateInstanceVBO();
     std::vector<glm::vec3> initialize_orbit(Tle data);
+    std::vector<glm::vec3> update_orbit();
     static glm::vec3 eci2opengl(glm::vec3 eci);
 };
