@@ -131,13 +131,16 @@ time(timeVal)
 {
 }
 
-void Satellite::Draw(Camera *myCamera, double time_offset)
+void Satellite::Draw(Camera *myCamera, double time_offset, bool show_orbits)
 {
     time = DateTime::Now().AddHours(time_offset);
-    orbit.updateLine(update_orbit());
     updateInstanceVBO();
     sat_point.Draw(myCamera);
-    orbit.Draw(myCamera);
+    if(show_orbits)
+    {
+        orbit.updateLine(update_orbit());
+        orbit.Draw(myCamera);
+    }
 }
 
 void Satellite::updateInstanceVBO()
@@ -153,7 +156,7 @@ void Satellite::updateInstanceVBO()
 glm::vec3 Satellite::calculate_position(Tle data, DateTime timeVal)
 {
     //DateTime now = DateTime::Now();
-    double julian = timeVal.ToJulian();
+    //double julian = timeVal.ToJulian();
     SGP4 sgp4(data);
     Eci eci = sgp4.FindPosition(timeVal);
     Vector position = eci.Position();
