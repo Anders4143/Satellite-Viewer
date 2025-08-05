@@ -15,6 +15,7 @@
 #include <libsgp4/CoordTopocentric.h>
 #include <libsgp4/CoordGeodetic.h>
 #include <libsgp4/Observer.h>
+#include <libsgp4/OrbitalElements.h>
 
 #include <my_libraries/line.h>
 
@@ -52,6 +53,8 @@ public:
     Points sat_point;
     Line orbit;
     DateTime time;
+    OrbitalElements orbital_elements;
+
     
     Satellite(Tle data, DateTime timeVal);
 
@@ -61,6 +64,8 @@ public:
 
     //void Draw(Camera *myCamera) override;
     void Draw(Camera *myCamera, double time_offset, bool show_orbits);
+    glm::vec3 get_eci_position();
+    glm::vec3 get_velocity();
 
 private:
     void position_update();
