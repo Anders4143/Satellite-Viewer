@@ -223,6 +223,7 @@ int main()
             double low = 0.0;
 
             ImGui::Begin("Satellite Manager");                          // Create a window called "Hello, world!" and append into it.
+            ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
 
             ImGui::SliderScalar("Time Slider(hrs)", ImGuiDataType_Double, &time_offset, &low, &high, "+%.5f hrs");            // Edit 1 float using a slider from 0.0f to 1.0f
             ImGui::Text("Date: %s", DateTime::Now().AddHours(time_offset).ToString().c_str());
@@ -240,9 +241,24 @@ int main()
 
             ImGui::Checkbox("Show orbits", &draw_orbits);
 
-            //ImGui::Combo()
+            for (auto &sat : satellites)
+            {
+                if(ImGui::CollapsingHeader(sat->sat_tle.Name().c_str(),ImGuiTreeNodeFlags_None))
+                {
+                    ImGui::Text("Satellite TLE:");
+                    ImGui::Text(sat->sat_tle.ToString().c_str());
+                    ImGui::Text("Eci coordinate:");
+                    glm::vec3 eci_pos = sat->get_eci_position();
+                    std::string coord_str = "x: " + std::to_string(eci_pos.x) + " y: " + std::to_string(eci_pos.y) + " z: "+ std::to_string(eci_pos.z);
+                    ImGui::Text(coord_str.c_str());
+                    ImGui::Text("Velocity:");
+                    glm::vec3 sat_velo = sat->get_velocity();
+                    float velo = glm::length(sat_velo);
+                    std::string velo_str = std::to_string(velo) + " (km/s)";
+                    ImGui::Text(velo_str.c_str());
+                }
+            }
 
-            ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
             ImGui::End();
         }
         
@@ -463,7 +479,6 @@ void cookie_setup()
 
         std::cout << "Login completed and cookies saved to cookies.txt" << std::endl;
     }
-
     catch(curlpp::RuntimeError & e)
     {
         std::cout << e.what() << std::endl;

@@ -127,7 +127,8 @@ sgp4(SGP4(data)),
 sat_instance({calculate_position(data, timeVal), sat_size}),
 sat_point({calculate_position(data, timeVal), sat_size}, satColor),
 orbit(initialize_orbit(data)),
-time(timeVal)
+time(timeVal),
+orbital_elements(data)
 {
 }
 
@@ -155,8 +156,6 @@ void Satellite::updateInstanceVBO()
 
 glm::vec3 Satellite::calculate_position(Tle data, DateTime timeVal)
 {
-    //DateTime now = DateTime::Now();
-    //double julian = timeVal.ToJulian();
     SGP4 sgp4(data);
     Eci eci = sgp4.FindPosition(timeVal);
     Vector position = eci.Position();
@@ -227,6 +226,9 @@ std::vector<glm::vec3> Satellite::initialize_orbit(Tle data)
         points.push_back(eci2opengl(glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z)));
         now = now.AddMinutes(1.0);
     }
+    Eci eci = orbit_sgp4.FindPosition(one_orbit);
+    Vector sgp4_position = eci.Position();
+    points.push_back(eci2opengl(glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z)));
     return points;
 }
 
@@ -234,7 +236,7 @@ std::vector<glm::vec3> Satellite::update_orbit()
 {
     std::vector<glm::vec3> points;
     double mean_motion = sat_tle.MeanMotion();
-    double period = (60*24)/mean_motion; //period in minutes
+    double period = orbital_elements.Period();
     DateTime now = time;
     DateTime one_orbit = now.AddMinutes(period);
     while(now < one_orbit)
@@ -244,5 +246,22 @@ std::vector<glm::vec3> Satellite::update_orbit()
         points.push_back(eci2opengl(glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z)));
         now = now.AddMinutes(1.0);
     }
+    Eci eci = sgp4.FindPosition(one_orbit);
+    Vector sgp4_position = eci.Position();
+    points.push_back(eci2opengl(glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z)));
     return points;
+}
+
+glm::vec3 Satellite::get_eci_position()
+{
+    Vector pos = sgp4.FindPosition(time).Position();
+    glm::vec3 eci_pos = glm::vec3(pos.x, pos.y, pos.z);
+    return eci_pos;
+}
+
+glm::vec3 Satellite::get_velocity()
+{
+    Vector velo = sgp4.FindPosition(time).Velocity();
+    glm::vec3 velocity = glm::vec3(velo.x, velo.y, velo.z);
+    return velocity;
 }
