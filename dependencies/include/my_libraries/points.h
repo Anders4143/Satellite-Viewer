@@ -60,7 +60,7 @@ public:
     static double GMST(double jd);
 
     //void Draw(Camera *myCamera) override;
-    void Draw(Camera *myCamera, double time_offset);
+    void Draw(Camera *myCamera, double time_offset, bool show_orbits);
 
 private:
     void position_update();

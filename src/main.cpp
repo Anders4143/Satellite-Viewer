@@ -58,8 +58,6 @@ float pointSizeValue = 0.2f;
 //Dynamic_Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
 Orbit_Camera camera(2.0);
 
-bool app_running = true;
-
 bool firstMouse = true;
 float lastX =  SRC_WIDTH / 2.0;
 float lastY =  SRC_HEIGHT / 2.0;
@@ -111,7 +109,6 @@ Tle get_TLE_request(const std::string &norad_id);
 json norad_satcat_request(const std::string &norad_id);
 json norad_gp_request(const std::string &norad_id);
 json request(const std::string &url);
-void get_user_input();
 void norad_api_request(std::string noradID);
 
 int main()
@@ -173,16 +170,18 @@ int main()
     
     //-------------------------uncomment to draw in wirefram polygons
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+
+    DateTime sceneTime = DateTime::Now();
+    bool draw_orbits = true;
     glm::vec3 white = glm::vec3(1.0, 1.0, 1.0 );
     Points stars(createStars(8000, 2.0f, 750.0f), white);
-    DateTime sceneTime = DateTime::Now();
 
     Earth earth(sceneTime);
     Sun sun(sceneTime);
 
     //make sure we have a current cookie
     cookie_setup();
-    //thread to take noradid and make api request
+    //vector containing all the satellites
     std::vector<std::unique_ptr<Satellite>> satellites;
     //std::thread t1(get_user_input);
 
@@ -220,7 +219,7 @@ int main()
         ImGui::NewFrame();
 
         {
-            double high = 168.0;
+            double high = 2.0;
             double low = 0.0;
 
             ImGui::Begin("Satellite Manager");                          // Create a window called "Hello, world!" and append into it.
@@ -239,6 +238,10 @@ int main()
                 buf[0] = '\0';
             }
 
+            ImGui::Checkbox("Show orbits", &draw_orbits);
+
+            //ImGui::Combo()
+
             ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
             ImGui::End();
         }
@@ -251,7 +254,7 @@ int main()
 
         for (auto& sat : satellites)
         {
-            sat->Draw(&camera, time_offset);
+            sat->Draw(&camera, time_offset, draw_orbits);
         }
 
         stars.Draw(&camera);
@@ -271,7 +274,6 @@ int main()
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
-    app_running = false;
     glfwDestroyWindow(window);
     glfwTerminate();
     return 0;
@@ -568,17 +570,6 @@ bool isSessionActive()
 
     std::cout << "No chocolatechip cookie found in " << cookieFile << std::endl;
     return false; // No chocolatechip cookie found
-}
-
-void get_user_input()
-{
-    while (app_running) {
-        std::string noradID;
-        std::cout << "Enter NORAD ID: ";
-        std::cin >> noradID;
-
-        dataQueue.push(get_TLE_request(noradID));
-    }
 }
 
 void norad_api_request(std::string noradID)
