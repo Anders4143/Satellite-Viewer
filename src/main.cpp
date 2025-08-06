@@ -241,9 +241,14 @@ int main()
 
             ImGui::Checkbox("Show orbits", &draw_orbits);
 
-            for (auto &sat : satellites)
+            std::vector<int> idxs_to_remove;
+
+            //for (auto &sat : satellites)
+            for (int i = 0; i < satellites.size(); i++)
             {
-                if(ImGui::CollapsingHeader(sat->sat_tle.Name().c_str(),ImGuiTreeNodeFlags_None))
+                auto &sat = satellites[i];
+                bool keep_sat = true;
+                if(ImGui::CollapsingHeader(sat->sat_tle.Name().c_str(),&keep_sat))
                 {
                     ImGui::Text("Satellite TLE:");
                     ImGui::Text(sat->sat_tle.ToString().c_str());
@@ -257,8 +262,17 @@ int main()
                     std::string velo_str = std::to_string(velo) + " (km/s)";
                     ImGui::Text(velo_str.c_str());
                 }
+                if(keep_sat == false)
+                {
+                    std::cout << "remove this sat" << std::endl;
+                    idxs_to_remove.push_back(i);
+                }
             }
 
+            for(int i : idxs_to_remove)
+            {
+                satellites.erase(satellites.begin() + i);
+            }
             ImGui::End();
         }
         
