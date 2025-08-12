@@ -13,6 +13,16 @@ glm::vec3 get_sun_position(DateTime timeVal)
     return opengl_pos/earth_radius;
 };
 
+float get_earth_rotation(DateTime *timeVal)
+{
+    double julian = timeVal->ToJulian();
+    double d = julian - 2451545.0;
+    double gmst = 280.46061837 + 360.98564736629 * d;
+    gmst = fmod(gmst, 360.0);
+    if (gmst < 0) gmst += 360.0;
+    return gmst;
+}
+
 Earth::Earth(DateTime timeVal) : earth(Sphere()), earthShader("resources/shaders/earth.vs", "resources/shaders/earth.fs"), time(timeVal)
 {
     add_texture("resources/textures/EarthTexture.png");

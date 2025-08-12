@@ -3,7 +3,7 @@
 
 const glm::vec3 satColor = glm::vec3(0.8, 0.8, 0.0);
 
-Line::Line(std::vector<glm::vec3> vertices) : lineShader("resources/shaders/line.vs", "resources/shaders/line.fs"), num_vertices(vertices.size())
+Line::Line(std::vector<glm::vec3> vertices, glm::vec3 color) : lineShader("resources/shaders/line.vs", "resources/shaders/line.fs"), num_vertices(vertices.size()), line_color(color)
 {
     glGenVertexArrays(1, & VAO);
     glBindVertexArray(VAO);
@@ -28,7 +28,7 @@ void Line::Draw(Camera *sceneCamera)
     lineShader.setMat4("model", glm::mat4(1.0));
     lineShader.setMat4("view", sceneCamera->GetViewMatrix());
     lineShader.setMat4("projection", sceneCamera->getProjectionMat());
-    lineShader.setVec3("color", satColor);
+    lineShader.setVec3("color", line_color);
     glBindVertexArray(VAO);
     glDrawArrays(GL_LINE_STRIP, 0, num_vertices);
 }

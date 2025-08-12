@@ -14,7 +14,9 @@ public:
     Shader lineShader;
     int num_vertices;
     unsigned int VAO, VBO;
-    Line(std::vector<glm::vec3> vertices);
+    glm::vec3 line_color;
+
+    Line(std::vector<glm::vec3> vertices, glm::vec3 color);
     ~Line();
 
     void updateLine(std::vector<glm::vec3> new_line);

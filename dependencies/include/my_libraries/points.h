@@ -18,6 +18,7 @@
 #include <libsgp4/OrbitalElements.h>
 
 #include <my_libraries/line.h>
+#include <my_libraries/Earth.h>
 
 struct PointInstance {
     glm::vec3 pos;   // Center of the point
@@ -26,6 +27,7 @@ struct PointInstance {
 
 using namespace libsgp4;
 
+glm::vec3 eci2opengl(glm::vec3 eci);
 
 class Points
 {
@@ -36,12 +38,15 @@ public:
     unsigned int num_instances;
     
     
-    Points(std::vector<PointInstance> instances, glm::vec3 color);
     Points(PointInstance instance, glm::vec3 color);
+    Points(std::vector<PointInstance> instances, glm::vec3 color);
     virtual ~Points();// = default;
 
     void setColor(glm::vec3 color);
     virtual void Draw(Camera *myCamera);
+
+    void updateInstanceVBO(PointInstance instance);
+    void updateInstanceVBO(std::vector<PointInstance> instances);
 };
 
 class Satellite// : public Points
@@ -64,14 +69,51 @@ public:
 
     //void Draw(Camera *myCamera) override;
     void Draw(Camera *myCamera, double time_offset, bool show_orbits);
-    glm::vec3 get_eci_position();
+    glm::vec3 get_eci_position(); // returns vector of x, y, z values for eci position
     glm::vec3 get_velocity();
+    CoordGeodetic get_geodetic_coord();
+    Eci get_eci_coord(); // returns Eci coordinates object;
 
 private:
     void position_update();
     static glm::vec3 calculate_position(Tle data, DateTime timeVal);
-    void updateInstanceVBO();
     std::vector<glm::vec3> initialize_orbit(Tle data);
     std::vector<glm::vec3> update_orbit();
-    static glm::vec3 eci2opengl(glm::vec3 eci);
+};
+
+
+class onEarthPoint
+{
+public:
+    double latitude;
+    double longitude;
+    PointInstance onEarthInstance;
+    CoordGeodetic geoCoord;
+    DateTime time;
+    Points on_earth_point;
+
+    onEarthPoint(double lat, double longt, DateTime scene_time, PointInstance instance, glm::vec3 color);
+
+    void Draw(Camera *myCamera, double time_offset);
+
+
+
+private:
+    glm::vec3 get_opengl_position();
+};
+
+struct observableSat
+{
+    std::string sat_name;
+    CoordTopocentric topoCoord;
+};
+
+class SatObserver : public onEarthPoint
+{
+public:
+    Observer obsv;
+
+    SatObserver(double lat, double longt);
+
+    std::vector<observableSat> get_observable_sats(std::vector<std::unique_ptr<Satellite>> *satellites);
 };

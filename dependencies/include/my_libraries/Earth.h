@@ -15,6 +15,7 @@
 using namespace libsgp4;
 
 glm::vec3 get_sun_position(DateTime *timeVal);
+float get_earth_rotation(DateTime *timeVal);
 
 class Earth
 {

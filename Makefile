@@ -45,6 +45,7 @@ dependencies/library_src/my_libraries/*.cpp \
 dependencies/library_src/camera/camera.cpp \
 dependencies/library_src/shader/shader.cpp 
 # counts the lines in all the files i created
+.PHONY: lines
 lines:
 	wc -l $(FILES)
 

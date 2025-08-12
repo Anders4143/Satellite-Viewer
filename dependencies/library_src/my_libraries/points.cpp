@@ -12,6 +12,13 @@ float quadVertices[] = {
 0.5f,  0.5f,    1.0f, 1.0f
 };
 
+const float earth_radius = 6371.0f; //km
+
+glm::vec3 eci2opengl(glm::vec3 eci)
+{
+    return glm::vec3(eci.x, eci.z, -eci.y)/earth_radius;
+}
+
 
 Points::Points(std::vector<PointInstance> instances, glm::vec3 color) : pointShader("resources/shaders/point.vs", "resources/shaders/point.fs")
 {
@@ -113,20 +120,40 @@ void Points::Draw(Camera *myCamera)
     }
 }
 
+void Points::updateInstanceVBO(PointInstance instance)
+{
+    glBindBuffer(GL_ARRAY_BUFFER, instancesVBO);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(PointInstance), &instance);
+}
+
+void Points::updateInstanceVBO(std::vector<PointInstance> instances)
+{
+    if(instances.size() <= num_instances)
+    {
+        glBindBuffer(GL_ARRAY_BUFFER, instancesVBO);
+        glBufferSubData(GL_ARRAY_BUFFER, 0, instances.size() * sizeof(PointInstance), instances.data());
+    }
+    else
+    {
+        std::cout << "ERROR::POINTS::updateInstanceVBO std::vector<PointInstance> instances.size() > num_instances" << std::endl;
+    }
+}
+
+//--------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------
 //--------------------------------------------------------------------------------
 const glm::vec3 satColor = glm::vec3(0.8, 0.8, 0.0);
 const float sat_size = 0.025f;
 const double DEG2RAD = M_PI / 180.0; 
-const float earth_radius = 6371.0f; //km
 
 
 Satellite::Satellite(Tle data, DateTime timeVal) : 
-//Points({glm::vec3(-8.0, 0.0, 0.0), sat_size}, satColor),
 sat_tle(data), 
 sgp4(SGP4(data)), 
-sat_instance({calculate_position(data, timeVal), sat_size}),
-sat_point({calculate_position(data, timeVal), sat_size}, satColor),
-orbit(initialize_orbit(data)),
+sat_instance({glm::vec3(0.0), sat_size}),
+sat_point(sat_instance, satColor),
+orbit(initialize_orbit(data), satColor),
 time(timeVal),
 orbital_elements(data)
 {
@@ -135,7 +162,7 @@ orbital_elements(data)
 void Satellite::Draw(Camera *myCamera, double time_offset, bool show_orbits)
 {
     time = DateTime::Now().AddHours(time_offset);
-    updateInstanceVBO();
+    position_update();
     sat_point.Draw(myCamera);
     if(show_orbits)
     {
@@ -144,15 +171,6 @@ void Satellite::Draw(Camera *myCamera, double time_offset, bool show_orbits)
     }
 }
 
-void Satellite::updateInstanceVBO()
-{
-    position_update();
-    PointInstance data;
-    data.pos = sat_instance.pos;
-    data.size = sat_size;
-    glBindBuffer(GL_ARRAY_BUFFER, sat_point.instancesVBO);
-    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(PointInstance), &data);
-}
 
 glm::vec3 Satellite::calculate_position(Tle data, DateTime timeVal)
 {
@@ -171,19 +189,15 @@ glm::vec3 Satellite::calculate_position(Tle data, DateTime timeVal)
 
 void Satellite::position_update()
 {
-    //DateTime now = DateTime::Now();
-    double julian = time.ToJulian();
     Eci eci = sgp4.FindPosition(time);
     Vector sgp4_position = eci.Position();
 
     glm::vec3 position_eci = glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z);
-    glm::vec3 position_ecef;
-    ECItoECEF(position_eci, julian, position_ecef);
-    //eci coordinate system has z through the earths pole however is the opengl the y axis
+    //eci coordinate system has z through the earths pole however in the opengl the y axis
     //points throught the norht pole. there gor i roate the coordinates given to correct fo this
     glm::vec3 opengl_coords = glm::vec3(position_eci.x, position_eci.z, -position_eci.y);
-    //glm::vec3 opengl_coords = glm::vec3(position_ecef.x, position_ecef.z, -position_ecef.y);
     sat_instance.pos = opengl_coords/earth_radius;
+    sat_point.updateInstanceVBO(sat_instance);
 }
 
 
@@ -206,10 +220,10 @@ double Satellite::GMST(double jd)
     return gmst;
 }
 
-glm::vec3 Satellite::eci2opengl(glm::vec3 eci)
-{
-    return glm::vec3(eci.x, eci.z, -eci.y)/earth_radius;
-}
+//glm::vec3 Satellite::eci2opengl(glm::vec3 eci)
+//{
+//    return glm::vec3(eci.x, eci.z, -eci.y)/earth_radius;
+//}
 
 std::vector<glm::vec3> Satellite::initialize_orbit(Tle data)
 {
@@ -264,4 +278,69 @@ glm::vec3 Satellite::get_velocity()
     Vector velo = sgp4.FindPosition(time).Velocity();
     glm::vec3 velocity = glm::vec3(velo.x, velo.y, velo.z);
     return velocity;
+}
+
+CoordGeodetic Satellite::get_geodetic_coord()
+{
+    return sgp4.FindPosition(time).ToGeodetic();
+}
+
+Eci Satellite::get_eci_coord()
+{
+    return sgp4.FindPosition(time);
+}
+
+//--------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------
+
+onEarthPoint::onEarthPoint(double lat, double longt, DateTime scene_time, PointInstance instance, glm::vec3 color) :
+latitude(lat),
+longitude(longt),
+onEarthInstance(instance),
+geoCoord(lat, longt, 0.0),
+time(scene_time),
+on_earth_point(instance, color)
+{
+}
+
+void onEarthPoint::Draw(Camera *myCamera, double time_offset)
+{
+    time = DateTime::Now().AddHours(time_offset);
+    onEarthInstance.pos = get_opengl_position();
+    on_earth_point.updateInstanceVBO(onEarthInstance);
+    on_earth_point.Draw(myCamera);
+}
+
+glm::vec3 onEarthPoint::get_opengl_position()
+{
+    Eci test_coord = Eci(time, geoCoord);
+    Vector pos = test_coord.Position();
+    glm::vec3 eci_test = glm::vec3(pos.x, pos.y, pos.z);
+    glm::vec3 glpos = eci2opengl(eci_test);
+    return glpos;
+}
+
+
+glm::vec3 red = glm::vec3(0.8, 0.0, 0.0);
+PointInstance obsv_instance = {glm::vec3(0.0), 0.0125};
+
+SatObserver::SatObserver(double lat, double longt) : 
+onEarthPoint(lat, longt, DateTime::Now(), obsv_instance, red), 
+obsv(lat, longt, 0.0)
+{
+
+}
+
+std::vector<observableSat> SatObserver::get_observable_sats(std::vector<std::unique_ptr<Satellite>> *satellites)
+{
+    std::vector<observableSat> return_vec;
+    for(auto& sat : *satellites)
+    {
+        CoordTopocentric topoCoord = obsv.GetLookAngle(sat->get_eci_coord());
+        if(topoCoord.elevation < 0.0)
+            continue;
+        return_vec.push_back({sat->sat_tle.Name(),topoCoord});
+    }
+    return return_vec;
 }

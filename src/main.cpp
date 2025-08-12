@@ -97,10 +97,7 @@ void mouse_callback(GLFWwindow* window, double xpos, double ypos);
 std::vector<PointInstance> createStars(int amount, float size_max, float radius);
 void fullscreenToggle(GLFWwindow *window);
 
-//-------------sat functions
-double GMST(double jd);
-void ECItoECEF(glm::vec3 eci, double jd, glm::vec3 &ecef);
-//void TLE_data(json api_response);
+
 //----------api functions
 void loadDotEnv(const std::string &filename);
 void cookie_setup();
@@ -122,7 +119,7 @@ int main()
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 #endif
 
-    GLFWwindow* window = glfwCreateWindow(SRC_WIDTH, SRC_HEIGHT, "LearnOpenGL", NULL, NULL);
+    GLFWwindow* window = glfwCreateWindow(SRC_WIDTH, SRC_HEIGHT, "Sat Tracker", NULL, NULL);
     if (window == NULL)
     { 
         std::cout << "Faied to create GLFW window" << std::endl;
@@ -147,7 +144,7 @@ int main()
         return -1;
     }
 
-    //sets up imgui
+    //imgui set up
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
@@ -183,7 +180,7 @@ int main()
     cookie_setup();
     //vector containing all the satellites
     std::vector<std::unique_ptr<Satellite>> satellites;
-    //std::thread t1(get_user_input);
+    std::vector<std::unique_ptr<SatObserver>> observers;
 
     //render loop 
     //-----------
@@ -220,38 +217,110 @@ int main()
 
         {
             double high = 2.0;
+            // 1 week = 168.0
+            // 2 hrs is just enough to see one full orbit for most LEO sats
             double low = 0.0;
 
-            ImGui::Begin("Satellite Manager");                          // Create a window called "Hello, world!" and append into it.
+            ImGui::Begin("Satellite Manager");
             ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
 
             ImGui::SliderScalar("Time Slider(hrs)", ImGuiDataType_Double, &time_offset, &low, &high, "+%.5f hrs");            // Edit 1 float using a slider from 0.0f to 1.0f
             ImGui::Text("Date: %s", DateTime::Now().AddHours(time_offset).ToString().c_str());
 
-            static char buf[32];
-            ImGui::InputText("Norad ID", buf, IM_ARRAYSIZE(buf), ImGuiInputTextFlags_CharsDecimal);
-            ImGui::SameLine();
-            if (ImGui::Button("Add"))                            // Buttons return true when clicked (most widgets return true when edited/activated)
+            static char latBuf[32];
+            static char longBuf[32];
+
+            ImGui::InputText("Latitude", latBuf, IM_ARRAYSIZE(latBuf), ImGuiInputTextFlags_CharsDecimal);
+            ImGui::InputText("Longitude", longBuf, IM_ARRAYSIZE(longBuf), ImGuiInputTextFlags_CharsDecimal);
+            //ImGui::SameLine();
+            if (ImGui::Button("Add Observer"))
             {
-                std::string norad_input = buf;
+                std::string latitude_str = latBuf;
+                double latitude = std::stod(latitude_str);
+                std::string longitude_str = longBuf;
+                double longitude = std::stod(longitude_str);
+                observers.emplace_back(new SatObserver(latitude, longitude));
+                latBuf[0] = '\0';
+                longBuf[0] = '\0';
+                std::cout << "lat: " << std::to_string(latitude) << " long: " << std::to_string(longitude) << std::endl;
+            }
+            
+            ImGui::Dummy(ImVec2(20,20));
+
+            static char noradBuf[32];
+            ImGui::InputText("Norad ID", noradBuf, IM_ARRAYSIZE(noradBuf), ImGuiInputTextFlags_CharsDecimal);
+            if (ImGui::Button("Add Satellite"))                            // Buttons return true when clicked (most widgets return true when edited/activated)
+            {
+                std::string norad_input = noradBuf;
                 thread t(norad_api_request, norad_input);
                 t.detach();
-                buf[0] = '\0';
+                noradBuf[0] = '\0';
             }
-
             ImGui::Checkbox("Show orbits", &draw_orbits);
 
-            std::vector<int> idxs_to_remove;
+            std::vector<int> obsv_idxs_to_remove;
+            for (int i = 0; i < observers.size(); i++)
+            {
+                auto& obsv = observers[i];
+                bool keep_obsv = true;
 
-            //for (auto &sat : satellites)
+                std::string header_str = "Observer " + std::to_string(i);
+                ImGui::PushID(i);
+                if(ImGui::CollapsingHeader(header_str.c_str(), &keep_obsv))
+                {
+                    std::string lat_str = "Latitude: " + std::to_string(obsv->latitude);
+                    std::string longt_str = "Longitude: " + std::to_string(obsv->longitude);
+                    ImGui::Text(lat_str.c_str());
+                    ImGui::Text(longt_str.c_str());
+
+                    std::vector<observableSat> obsv_sat = obsv->get_observable_sats(&satellites);
+                    for(int j = 0; j < obsv_sat.size(); j++)
+                    {
+                        ImGui::PushID(j);
+                        if(ImGui::TreeNode(obsv_sat[j].sat_name.c_str()))
+                        {   
+                            std::string azimuth = "Azimuth(deg): " + std::to_string(Util::RadiansToDegrees(obsv_sat[j].topoCoord.azimuth));
+                            ImGui::Text(azimuth.c_str());
+                            std::string elevation = "Elevation(deg): " + std::to_string(Util::RadiansToDegrees(obsv_sat[j].topoCoord.elevation));
+                            ImGui::Text(elevation.c_str());
+                            std::string range = "Range(km): " + std::to_string(obsv_sat[j].topoCoord.range);
+                            ImGui::Text(range.c_str());
+                            std::string range_rate = "Range rate(km/s): " + std::to_string(obsv_sat[j].topoCoord.range_rate);
+                            ImGui::Text(range_rate.c_str());
+                            ImGui::TreePop();
+                        }
+                        ImGui::PopID();
+                    }
+                }
+                ImGui::PopID();
+                if(keep_obsv == false)
+                {
+                    obsv_idxs_to_remove.push_back(i);
+                }
+            }
+            for(int i : obsv_idxs_to_remove)
+            {
+                observers.erase(observers.begin() + i);
+            }
+
+            ImGui::Dummy(ImVec2(20,20));
+
+            std::vector<int> sat_idxs_to_remove;
             for (int i = 0; i < satellites.size(); i++)
             {
                 auto &sat = satellites[i];
                 bool keep_sat = true;
                 if(ImGui::CollapsingHeader(sat->sat_tle.Name().c_str(),&keep_sat))
                 {
-                    ImGui::Text("Satellite TLE:");
-                    ImGui::Text(sat->sat_tle.ToString().c_str());
+                    ImGui::PushID(i);
+                    if(ImGui::TreeNode("Tle"))
+                    {
+                        //ImGui::Text("Satellite TLE:");
+                        ImGui::Text(sat->sat_tle.ToString().c_str());
+                        ImGui::TreePop();
+                    }
+                    ImGui::PopID();
+                    //
                     ImGui::Text("Eci coordinate:");
                     glm::vec3 eci_pos = sat->get_eci_position();
                     std::string coord_str = "x: " + std::to_string(eci_pos.x) + " y: " + std::to_string(eci_pos.y) + " z: "+ std::to_string(eci_pos.z);
@@ -261,15 +330,21 @@ int main()
                     float velo = glm::length(sat_velo);
                     std::string velo_str = std::to_string(velo) + " (km/s)";
                     ImGui::Text(velo_str.c_str());
+                    CoordGeodetic geoCoord = sat->get_geodetic_coord();
+                    ImGui::Text("Geodetic coordinate:");
+                    std::string geoCoordStr = "Latitude:  " + std::to_string(Util::RadiansToDegrees(geoCoord.latitude))
+                    + "\nLongitude: " + std::to_string(Util::RadiansToDegrees(geoCoord.longitude))
+                    + "\nAlltitude: " + std::to_string(geoCoord.altitude) + " km";
+                    ImGui::Text(geoCoordStr.c_str());
                 }
                 if(keep_sat == false)
                 {
-                    std::cout << "remove this sat" << std::endl;
-                    idxs_to_remove.push_back(i);
+                    std::cout << "removed this sat" << std::endl;
+                    sat_idxs_to_remove.push_back(i);
                 }
             }
 
-            for(int i : idxs_to_remove)
+            for(int i : sat_idxs_to_remove)
             {
                 satellites.erase(satellites.begin() + i);
             }
@@ -285,6 +360,11 @@ int main()
         for (auto& sat : satellites)
         {
             sat->Draw(&camera, time_offset, draw_orbits);
+        }
+
+        for (auto& obsv : observers)
+        {
+            obsv->Draw(&camera, time_offset);
         }
 
         stars.Draw(&camera);
