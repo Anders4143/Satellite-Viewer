@@ -19,7 +19,6 @@ glm::vec3 eci2opengl(glm::vec3 eci)
     return glm::vec3(eci.x, eci.z, -eci.y)/earth_radius;
 }
 
-
 Points::Points(std::vector<PointInstance> instances, glm::vec3 color) : pointShader("resources/shaders/point.vs", "resources/shaders/point.fs")
 {
     num_instances = instances.size();
