@@ -46,6 +46,9 @@
 #include <curlpp/Exception.hpp>
 //-------json library
 #include <nlohmann/json.hpp>
+//-------asssimp
+//#include <assimp/Importer.hpp>
+
 
 
 //----------------------------------------------------------------
@@ -216,23 +219,18 @@ int main()
         ImGui::NewFrame();
 
         {
-            double high = 2.0;
-            // 1 week = 168.0
-            // 2 hrs is just enough to see one full orbit for most LEO sats
-            double low = 0.0;
-
             ImGui::Begin("Satellite Manager");
             ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
 
-            ImGui::SliderScalar("Time Slider(hrs)", ImGuiDataType_Double, &time_offset, &low, &high, "+%.5f hrs");            // Edit 1 float using a slider from 0.0f to 1.0f
+            double high = 2.0;// 1 week = 168.0
+            double low = 0.0;// 2 hrs is just enough to see one full orbit for most LEO sats
+            ImGui::SliderScalar("Time Slider(hrs)", ImGuiDataType_Double, &time_offset, &low, &high, "+%.5f hrs");
             ImGui::Text("Date: %s", DateTime::Now().AddHours(time_offset).ToString().c_str());
 
             static char latBuf[32];
             static char longBuf[32];
-
             ImGui::InputText("Latitude", latBuf, IM_ARRAYSIZE(latBuf), ImGuiInputTextFlags_CharsDecimal);
             ImGui::InputText("Longitude", longBuf, IM_ARRAYSIZE(longBuf), ImGuiInputTextFlags_CharsDecimal);
-            //ImGui::SameLine();
             if (ImGui::Button("Add Observer"))
             {
                 std::string latitude_str = latBuf;
@@ -246,10 +244,9 @@ int main()
             }
             
             ImGui::Dummy(ImVec2(20,20));
-
             static char noradBuf[32];
             ImGui::InputText("Norad ID", noradBuf, IM_ARRAYSIZE(noradBuf), ImGuiInputTextFlags_CharsDecimal);
-            if (ImGui::Button("Add Satellite"))                            // Buttons return true when clicked (most widgets return true when edited/activated)
+            if (ImGui::Button("Add Satellite"))// Buttons return true when clicked (most widgets return true when edited/activated)
             {
                 std::string norad_input = noradBuf;
                 thread t(norad_api_request, norad_input);
@@ -258,6 +255,8 @@ int main()
             }
             ImGui::Checkbox("Show orbits", &draw_orbits);
 
+            ImGui::Dummy(ImVec2(20,20));
+            ImGui::Text("Observers");
             std::vector<int> obsv_idxs_to_remove;
             for (int i = 0; i < observers.size(); i++)
             {
@@ -270,8 +269,8 @@ int main()
                 {
                     std::string lat_str = "Latitude: " + std::to_string(obsv->latitude);
                     std::string longt_str = "Longitude: " + std::to_string(obsv->longitude);
-                    ImGui::Text(lat_str.c_str());
-                    ImGui::Text(longt_str.c_str());
+                    ImGui::Text("Latitude: %f", obsv->latitude);
+                    ImGui::Text("Longitude: %f", obsv->longitude);
 
                     std::vector<observableSat> obsv_sat = obsv->get_observable_sats(&satellites);
                     for(int j = 0; j < obsv_sat.size(); j++)
@@ -279,14 +278,10 @@ int main()
                         ImGui::PushID(j);
                         if(ImGui::TreeNode(obsv_sat[j].sat_name.c_str()))
                         {   
-                            std::string azimuth = "Azimuth(deg): " + std::to_string(Util::RadiansToDegrees(obsv_sat[j].topoCoord.azimuth));
-                            ImGui::Text(azimuth.c_str());
-                            std::string elevation = "Elevation(deg): " + std::to_string(Util::RadiansToDegrees(obsv_sat[j].topoCoord.elevation));
-                            ImGui::Text(elevation.c_str());
-                            std::string range = "Range(km): " + std::to_string(obsv_sat[j].topoCoord.range);
-                            ImGui::Text(range.c_str());
-                            std::string range_rate = "Range rate(km/s): " + std::to_string(obsv_sat[j].topoCoord.range_rate);
-                            ImGui::Text(range_rate.c_str());
+                            ImGui::Text("Azimuth(deg): %f ", Util::RadiansToDegrees(obsv_sat[j].topoCoord.azimuth));
+                            ImGui::Text("Elevation(deg): %f", Util::RadiansToDegrees(obsv_sat[j].topoCoord.elevation));
+                            ImGui::Text("Range(km): %f", obsv_sat[j].topoCoord.range);
+                            ImGui::Text("Range rate(km/s): %f", obsv_sat[j].topoCoord.range_rate);
                             ImGui::TreePop();
                         }
                         ImGui::PopID();
@@ -304,38 +299,34 @@ int main()
             }
 
             ImGui::Dummy(ImVec2(20,20));
-
+            ImGui::Text("Satellites");
             std::vector<int> sat_idxs_to_remove;
             for (int i = 0; i < satellites.size(); i++)
             {
                 auto &sat = satellites[i];
                 bool keep_sat = true;
-                if(ImGui::CollapsingHeader(sat->sat_tle.Name().c_str(),&keep_sat))
+                if(ImGui::CollapsingHeader(sat->sat_tle.Name().c_str(), &keep_sat))
                 {
                     ImGui::PushID(i);
                     if(ImGui::TreeNode("Tle"))
                     {
                         //ImGui::Text("Satellite TLE:");
-                        ImGui::Text(sat->sat_tle.ToString().c_str());
+                        ImGui::Text("%s", sat->sat_tle.ToString().c_str());
                         ImGui::TreePop();
                     }
                     ImGui::PopID();
-                    //
+
                     ImGui::Text("Eci coordinate:");
                     glm::vec3 eci_pos = sat->get_eci_position();
-                    std::string coord_str = "x: " + std::to_string(eci_pos.x) + " y: " + std::to_string(eci_pos.y) + " z: "+ std::to_string(eci_pos.z);
-                    ImGui::Text(coord_str.c_str());
+                    ImGui::Text("x: %f y:%f z: %f",eci_pos.x, eci_pos.y, eci_pos.z);
                     ImGui::Text("Velocity:");
                     glm::vec3 sat_velo = sat->get_velocity();
                     float velo = glm::length(sat_velo);
                     std::string velo_str = std::to_string(velo) + " (km/s)";
-                    ImGui::Text(velo_str.c_str());
+                    ImGui::Text("%f (km/s)", velo);
                     CoordGeodetic geoCoord = sat->get_geodetic_coord();
                     ImGui::Text("Geodetic coordinate:");
-                    std::string geoCoordStr = "Latitude:  " + std::to_string(Util::RadiansToDegrees(geoCoord.latitude))
-                    + "\nLongitude: " + std::to_string(Util::RadiansToDegrees(geoCoord.longitude))
-                    + "\nAlltitude: " + std::to_string(geoCoord.altitude) + " km";
-                    ImGui::Text(geoCoordStr.c_str());
+                    ImGui::Text("Latitude: %f\nLongitude: %f\nAlltitude: %f km",Util::RadiansToDegrees(geoCoord.latitude), Util::RadiansToDegrees(geoCoord.longitude), geoCoord.altitude);
                 }
                 if(keep_sat == false)
                 {
@@ -343,7 +334,6 @@ int main()
                     sat_idxs_to_remove.push_back(i);
                 }
             }
-
             for(int i : sat_idxs_to_remove)
             {
                 satellites.erase(satellites.begin() + i);
@@ -630,6 +620,7 @@ json request(const std::string &requestUrl)
     {
         std::cout << e.what() << std::endl;
     }
+    return json(nullptr);
 }
 
 bool isSessionActive()

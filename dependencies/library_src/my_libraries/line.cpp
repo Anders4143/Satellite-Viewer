@@ -1,8 +1,5 @@
 #include <my_libraries/line.h>
 
-
-const glm::vec3 satColor = glm::vec3(0.8, 0.8, 0.0);
-
 Line::Line(std::vector<glm::vec3> vertices, glm::vec3 color) : lineShader("resources/shaders/line.vs", "resources/shaders/line.fs"), num_vertices(vertices.size()), line_color(color)
 {
     glGenVertexArrays(1, & VAO);

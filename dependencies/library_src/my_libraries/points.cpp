@@ -248,7 +248,6 @@ std::vector<glm::vec3> Satellite::initialize_orbit(Tle data)
 std::vector<glm::vec3> Satellite::update_orbit()
 {
     std::vector<glm::vec3> points;
-    double mean_motion = sat_tle.MeanMotion();
     double period = orbital_elements.Period();
     DateTime now = time;
     DateTime one_orbit = now.AddMinutes(period);
