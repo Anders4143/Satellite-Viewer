@@ -92,7 +92,7 @@ LearnGLMesh LearnGLModel::processMesh(aiMesh *mesh, const aiScene *scene)
         textures.insert(textures.end(), normalMaps.begin(), normalMaps.end());
 
         vector<Texture> heightMaps = loadMaterialTextures(material, aiTextureType_AMBIENT, "texture_height");
-        texture.inset(textures.end(), heightMaps.begin(), normalMaps.end());
+        textures.insert(textures.end(), heightMaps.begin(), normalMaps.end());
     }
 
     return LearnGLMesh(vertices, indices, textures);
