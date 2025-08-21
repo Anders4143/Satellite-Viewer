@@ -20,6 +20,7 @@
 #include <my_libraries/points.h>
 #include <my_libraries/TSqueue.h>
 #include <my_libraries/Earth.h>
+#include <my_libraries/scene.h>
 #include <shader/shader.h>
 #include <camera/camera.h>
 //-------std c libraries
@@ -171,19 +172,7 @@ int main()
     //-------------------------uncomment to draw in wirefram polygons
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
-    DateTime sceneTime = DateTime::Now();
-    bool draw_orbits = true;
-    glm::vec3 white = glm::vec3(1.0, 1.0, 1.0 );
-    Points stars(createStars(8000, 2.0f, 750.0f), white);
-
-    Earth earth(sceneTime);
-    Sun sun(sceneTime);
-
-    //make sure we have a current cookie
-    cookie_setup();
-    //vector containing all the satellites
-    std::vector<std::unique_ptr<Satellite>> satellites;
-    std::vector<std::unique_ptr<SatObserver>> observers;
+    Scene satScene;
 
     //render loop 
     //-----------
@@ -211,8 +200,8 @@ int main()
         }
         //input
         processInput(window);
-        double time_offset;
 
+        double time_offset = 0.0;
         // Start the Dear ImGui frame
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
@@ -343,7 +332,7 @@ int main()
         
 
         // rendering commands
-        glEnable(GL_DEPTH_TEST);   
+        glEnable(GL_DEPTH_TEST);
         glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -366,6 +355,7 @@ int main()
         // Rendering
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+
         glfwSwapBuffers(window);
         glfwPollEvents();
     }

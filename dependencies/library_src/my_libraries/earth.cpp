@@ -5,7 +5,6 @@ glm::vec3 sun_size = glm::vec3(109.2);
 
 glm::vec3 get_sun_position(DateTime timeVal)
 {
-    //DateTime now = *timeVal;
     SolarPosition sun;
     Eci eci_position = sun.FindPosition(timeVal);
     Vector pos = eci_position.Position();
@@ -13,9 +12,9 @@ glm::vec3 get_sun_position(DateTime timeVal)
     return opengl_pos/earth_radius;
 };
 
-float get_earth_rotation(DateTime *timeVal)
+float get_earth_rotation(DateTime timeVal)
 {
-    double julian = timeVal->ToJulian();
+    double julian = timeVal.ToJulian();
     double d = julian - 2451545.0;
     double gmst = 280.46061837 + 360.98564736629 * d;
     gmst = fmod(gmst, 360.0);
@@ -23,7 +22,8 @@ float get_earth_rotation(DateTime *timeVal)
     return gmst;
 }
 
-Earth::Earth(DateTime timeVal) : earth(Sphere()), earthShader("resources/shaders/earth.vs", "resources/shaders/earth.fs"), time(timeVal)
+Earth::Earth() : 
+earthShader("resources/shaders/earth.vs", "resources/shaders/earth.fs")
 {
     add_texture("resources/textures/EarthTexture.png");
     add_texture("resources/textures/8k_earth_nightmap.jpg");
@@ -55,15 +55,14 @@ void Earth::add_texture(const char* texturePath)
     textures.push_back(texture);
 }
 
-void Earth::Draw(Camera *sceneCamera, double draw_offset)
+void Earth::Draw(Camera& sceneCamera, DateTime time)
 {
-    time = DateTime::Now().AddHours(draw_offset);
     earthShader.use();
-    earthShader.setMat4("view", sceneCamera->GetViewMatrix());
-    earthShader.setMat4("projection", sceneCamera->getProjectionMat());
+    earthShader.setMat4("view", sceneCamera.GetViewMatrix());
+    earthShader.setMat4("projection", sceneCamera.getProjectionMat());
     earthShader.setVec3("lightColor", glm::vec3(1.0));
     earthShader.setVec3("lightPos", get_sun_position(time));
-    earthShader.setVec3("viewPos", sceneCamera->Position);
+    earthShader.setVec3("viewPos", sceneCamera.Position);
     earthShader.setInt("dayTexture",0);
     earthShader.setInt("nightTexture",1);
     earthShader.setInt("cloudTexture",2);
@@ -72,7 +71,7 @@ void Earth::Draw(Camera *sceneCamera, double draw_offset)
     glm::mat4 model = earth.GetModelMatrix();
     //model aligns with ecef coords at 180 degrees
     //+ roation to be in eci coord space
-    glm::mat4 rotation = glm::rotate(model, glm::radians(180.0f + get_rotation()), glm::vec3(0.0, 1.0, 0.0));
+    glm::mat4 rotation = glm::rotate(model, glm::radians(180.0f + get_earth_rotation(time)), glm::vec3(0.0, 1.0, 0.0));
     model = rotation * model;
     earthShader.setMat4("model", model);
     glActiveTexture(GL_TEXTURE0);
@@ -86,19 +85,10 @@ void Earth::Draw(Camera *sceneCamera, double draw_offset)
 }
 
 //gets angle of rotation of earth from ecef -> eci
-float Earth::get_rotation()
-{
-    //DateTime now = DateTime::Now();
-    double julian = time.ToJulian();
-    double d = julian - 2451545.0;
-    double gmst = 280.46061837 + 360.98564736629 * d;
-    gmst = fmod(gmst, 360.0);
-    if (gmst < 0) gmst += 360.0;
-    return gmst;
-}
 
 
-Sun::Sun(DateTime timeVal) : sun(Sphere()), sunShader("resources/shaders/sun.vs","resources/shaders/sun.fs"), time(timeVal)
+Sun::Sun() : 
+sunShader("resources/shaders/sun.vs","resources/shaders/sun.fs")
 {
     add_texture("resources/textures/2k_sun.jpg");
 }
@@ -126,12 +116,11 @@ void Sun::add_texture(const char* texturePath)
     stbi_image_free(data);
 }
 
-void Sun::Draw(Camera *sceneCamera, double time_offset)
+void Sun::Draw(Camera& sceneCamera, DateTime time)
 {
-    time = DateTime::Now().AddHours(time_offset);
     sunShader.use();
-    sunShader.setMat4("projection",sceneCamera->getProjectionMat());
-    sunShader.setMat4("view",sceneCamera->GetViewMatrix());
+    sunShader.setMat4("projection",sceneCamera.getProjectionMat());
+    sunShader.setMat4("view",sceneCamera.GetViewMatrix());
     glm::mat4 model = sun.GetModelMatrix();
     model = glm::scale(model, sun_size);
     glm::vec3 sun_pos = get_sun_position(time);

@@ -14,8 +14,8 @@
 
 using namespace libsgp4;
 
-glm::vec3 get_sun_position(DateTime *timeVal);
-float get_earth_rotation(DateTime *timeVal);
+glm::vec3 get_sun_position(DateTime timeVal);
+float get_earth_rotation(DateTime timeVal);
 
 class Earth
 {
@@ -23,14 +23,12 @@ public:
     Sphere earth;
     Shader earthShader;
     std::vector<unsigned int> textures;
-    DateTime time;
 
-    Earth(DateTime timeVal);
+    Earth();
 
-    void Draw(Camera *sceneCamera, double time_offset);
+    void Draw(Camera& sceneCamera, DateTime time);
 private:
     void add_texture(const char* texturePath);
-    float get_rotation();
 };
 
 class Sun
@@ -39,11 +37,10 @@ public:
     Sphere sun;
     Shader sunShader;
     unsigned int texture;
-    DateTime time;
 
-    Sun(DateTime timeVal);
+    Sun();
 
-    void Draw(Camera *sceneCamera, double time_offset);
+    void Draw(Camera& sceneCamera, DateTime time);
 private:
     void add_texture(const char* texturePath);
 };

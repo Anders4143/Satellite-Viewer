@@ -105,14 +105,14 @@ void Points::setColor(glm::vec3 color)
     pointColor = color;
 }
 
-void Points::Draw(Camera *myCamera)
+void Points::Draw(Camera& myCamera)
 {
     if(num_instances != 0){
         pointShader.use();
-        pointShader.setMat4("view", myCamera->GetViewMatrix());
-        pointShader.setMat4("projection", myCamera->getProjectionMat());
-        pointShader.setVec3("cameraRight", myCamera->Right);
-        pointShader.setVec3("cameraUp", myCamera->Up);
+        pointShader.setMat4("view", myCamera.GetViewMatrix());
+        pointShader.setMat4("projection", myCamera.getProjectionMat());
+        pointShader.setVec3("cameraRight", myCamera.Right);
+        pointShader.setVec3("cameraUp", myCamera.Up);
         pointShader.setVec3("color", pointColor);
         glBindVertexArray(VAO);
         glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, num_instances);
@@ -144,59 +144,36 @@ void Points::updateInstanceVBO(std::vector<PointInstance> instances)
 //--------------------------------------------------------------------------------
 const glm::vec3 satColor = glm::vec3(0.8, 0.8, 0.0);
 const float sat_size = 0.025f;
-const double DEG2RAD = M_PI / 180.0; 
+const double DEG2RAD = M_PI / 180.0;
+const int numPointsOrbit = 20;  //number of points each orbit line is made up of
 
 
-Satellite::Satellite(Tle data, DateTime timeVal) : 
+Satellite::Satellite(Tle data) : 
 sat_tle(data), 
 sgp4(SGP4(data)), 
 sat_instance({glm::vec3(0.0), sat_size}),
 sat_point(sat_instance, satColor),
-orbit(initialize_orbit(data), satColor),
-time(timeVal),
+orbit(orbit_dummy_points(), satColor),
 orbital_elements(data)
 {
 }
 
-void Satellite::Draw(Camera *myCamera, double time_offset, bool show_orbits)
+void Satellite::Draw(Camera& myCamera, DateTime time, bool show_orbits)
 {
-    time = DateTime::Now().AddHours(time_offset);
-    position_update();
+    //updates sat instance to draw with the time provided
+    Eci eci = get_eci_coord(time);
+    Vector pos = eci.Position();
+    glm::vec3 pos_opengl = eci2opengl(glm::vec3(pos.x, pos.y, pos.z));
+    sat_instance.pos = pos_opengl;
+    sat_point.updateInstanceVBO(sat_instance);
+
     sat_point.Draw(myCamera);
     if(show_orbits)
     {
-        orbit.updateLine(update_orbit());
+        std::vector<glm::vec3> orbit_points = update_orbit(time);
+        orbit.updateLine(orbit_points);
         orbit.Draw(myCamera);
     }
-}
-
-
-glm::vec3 Satellite::calculate_position(Tle data, DateTime timeVal)
-{
-    SGP4 sgp4(data);
-    Eci eci = sgp4.FindPosition(timeVal);
-    Vector position = eci.Position();
-
-    glm::vec3 position_eci = glm::vec3(position.x, position.y, position.z);
-
-    //eci coordinate system has z through the earths pole however is the opengl the y axis
-    //points throught the norht pole. there gor i roate the coordinates given to correct fo this
-    glm::vec3 opengl_coords = glm::vec3(position_eci.x, position_eci.z, -position_eci.y);
-    return (opengl_coords/earth_radius);
-}
-    
-
-void Satellite::position_update()
-{
-    Eci eci = sgp4.FindPosition(time);
-    Vector sgp4_position = eci.Position();
-
-    glm::vec3 position_eci = glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z);
-    //eci coordinate system has z through the earths pole however in the opengl the y axis
-    //points throught the norht pole. there gor i roate the coordinates given to correct fo this
-    glm::vec3 opengl_coords = glm::vec3(position_eci.x, position_eci.z, -position_eci.y);
-    sat_instance.pos = opengl_coords/earth_radius;
-    sat_point.updateInstanceVBO(sat_instance);
 }
 
 
@@ -219,126 +196,148 @@ double Satellite::GMST(double jd)
     return gmst;
 }
 
-//glm::vec3 Satellite::eci2opengl(glm::vec3 eci)
-//{
-//    return glm::vec3(eci.x, eci.z, -eci.y)/earth_radius;
-//}
-
-std::vector<glm::vec3> Satellite::initialize_orbit(Tle data)
+std::vector<glm::vec3> orbit_dummy_points()
 {
-    SGP4 orbit_sgp4(data);
     std::vector<glm::vec3> points;
-    double mean_motion = sat_tle.MeanMotion();
-    double period = (60*24)/mean_motion; //period in minutes
-    DateTime now = DateTime::Now();
-    DateTime one_orbit = now.AddMinutes(period);
-    while(now < one_orbit)
+    for(int i = 0; i < numPointsOrbit; i ++)
     {
-        Eci eci = orbit_sgp4.FindPosition(now);
-        Vector sgp4_position = eci.Position();
-        points.push_back(eci2opengl(glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z)));
-        now = now.AddMinutes(1.0);
+        points.push_back(glm::vec3(0.0));
     }
-    Eci eci = orbit_sgp4.FindPosition(one_orbit);
-    Vector sgp4_position = eci.Position();
-    points.push_back(eci2opengl(glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z)));
     return points;
 }
 
-std::vector<glm::vec3> Satellite::update_orbit()
+std::vector<glm::vec3> Satellite::update_orbit(DateTime time)
 {
     std::vector<glm::vec3> points;
     double period = orbital_elements.Period();
-    DateTime now = time;
-    DateTime one_orbit = now.AddMinutes(period);
-    while(now < one_orbit)
+    double timeStep = period/(double)numPointsOrbit;
+    //DateTime now = time;
+    //DateTime one_orbit = now.AddMinutes(period);
+    for(double i = 0.0; i < period; i+=timeStep)
     {
-        Eci eci = sgp4.FindPosition(now);
-        Vector sgp4_position = eci.Position();
-        points.push_back(eci2opengl(glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z)));
-        now = now.AddMinutes(1.0);
+        DateTime loopTime = time.AddMinutes(i);
+        Eci eci = sgp4.FindPosition(loopTime);
+        Vector sgp4Pos = eci.Position();
+        points.push_back(eci2opengl(glm::vec3(sgp4Pos.x, sgp4Pos.y, sgp4Pos.z)));
     }
-    Eci eci = sgp4.FindPosition(one_orbit);
-    Vector sgp4_position = eci.Position();
-    points.push_back(eci2opengl(glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z)));
+    //while(now < one_orbit)
+    //{
+    //    Eci eci = sgp4.FindPosition(now);
+    //    Vector sgp4_position = eci.Position();
+    //    points.push_back(eci2opengl(glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z)));
+    //    now = now.AddMinutes(1.0);
+    //}
+    //Eci eci = sgp4.FindPosition(one_orbit);
+    //Vector sgp4_position = eci.Position();
+    //points.push_back(eci2opengl(glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z)));
     return points;
 }
 
-glm::vec3 Satellite::get_eci_position()
+glm::vec3 Satellite::get_eci_position(DateTime time)
 {
     Vector pos = sgp4.FindPosition(time).Position();
     glm::vec3 eci_pos = glm::vec3(pos.x, pos.y, pos.z);
     return eci_pos;
 }
 
-glm::vec3 Satellite::get_velocity()
+glm::vec3 Satellite::get_velocity(DateTime time)
 {
     Vector velo = sgp4.FindPosition(time).Velocity();
     glm::vec3 velocity = glm::vec3(velo.x, velo.y, velo.z);
     return velocity;
 }
 
-CoordGeodetic Satellite::get_geodetic_coord()
+CoordGeodetic Satellite::get_geodetic_coord(DateTime time)
 {
     return sgp4.FindPosition(time).ToGeodetic();
 }
 
-Eci Satellite::get_eci_coord()
+
+Eci Satellite::get_eci_coord(DateTime eci_time)
 {
-    return sgp4.FindPosition(time);
+    return sgp4.FindPosition(eci_time);
 }
 
 //--------------------------------------------------------------------------------
 //--------------------------------------------------------------------------------
 //--------------------------------------------------------------------------------
 
-onEarthPoint::onEarthPoint(double lat, double longt, DateTime scene_time, PointInstance instance, glm::vec3 color) :
+onEarthPoint::onEarthPoint(double lat, double longt,PointInstance instance, glm::vec3 color) :
 latitude(lat),
 longitude(longt),
 onEarthInstance(instance),
 geoCoord(lat, longt, 0.0),
-time(scene_time),
-on_earth_point(instance, color)
+earthPoint(instance, color)
 {
 }
 
-void onEarthPoint::Draw(Camera *myCamera, double time_offset)
+void onEarthPoint::Draw(Camera& myCamera, DateTime time)
 {
-    time = DateTime::Now().AddHours(time_offset);
-    onEarthInstance.pos = get_opengl_position();
-    on_earth_point.updateInstanceVBO(onEarthInstance);
-    on_earth_point.Draw(myCamera);
+    Eci eci = Eci(time, geoCoord);
+    Vector pos = eci.Position();
+    glm::vec3 openglPos = eci2opengl(glm::vec3(pos.x, pos.y, pos.z));
+    onEarthInstance.pos = openglPos;
+    earthPoint.updateInstanceVBO(onEarthInstance);
+    earthPoint.Draw(myCamera);
 }
-
-glm::vec3 onEarthPoint::get_opengl_position()
-{
-    Eci test_coord = Eci(time, geoCoord);
-    Vector pos = test_coord.Position();
-    glm::vec3 eci_test = glm::vec3(pos.x, pos.y, pos.z);
-    glm::vec3 glpos = eci2opengl(eci_test);
-    return glpos;
-}
-
+//--------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------
 
 glm::vec3 red = glm::vec3(0.8, 0.0, 0.0);
 PointInstance obsv_instance = {glm::vec3(0.0), 0.0125};
+int one_week = 60*24*7;
 
-SatObserver::SatObserver(double lat, double longt) : 
-onEarthPoint(lat, longt, DateTime::Now(), obsv_instance, red), 
+SatObserver::SatObserver(double lat, double longt) :
+onEarthPoint(lat, longt, obsv_instance, red), 
 obsv(lat, longt, 0.0)
 {
-
 }
 
-std::vector<observableSat> SatObserver::get_observable_sats(std::vector<std::unique_ptr<Satellite>> *satellites)
+SatObserver::SatObserver(double lat, double longt, std::vector<std::unique_ptr<Satellite>> *satellites) : 
+onEarthPoint(lat, longt, obsv_instance, red), 
+obsv(lat, longt, 0.0)
 {
-    std::vector<observableSat> return_vec;
-    for(auto& sat : *satellites)
+    int i = 5;
+    int *j = &i;
+    std::unique_ptr<int> g = std::make_unique<int>(i);
+    std::cout << i << std::endl;
+
+    for(auto& sat: *satellites)
     {
+        observableSat this_sat;
         CoordTopocentric topoCoord = obsv.GetLookAngle(sat->get_eci_coord());
         if(topoCoord.elevation < 0.0)
-            continue;
-        return_vec.push_back({sat->sat_tle.Name(),topoCoord});
+            this_sat.observable = false;
+        else
+            this_sat.observable = true;
+        DateTime now = DateTime::Now();
+        bool visible = false;
+        DateTime start;
+        DateTime end;
+        for(int i = 0; i < one_week; i++)
+        {
+            DateTime loop_time = now.AddMinutes((double)i);
+            float angle = obsv.GetLookAngle(sat->get_eci_coord(loop_time)).elevation;
+            if(angle > 0.0 && !visible)
+            {
+                visible = true;
+                start = loop_time;
+            }
+            else if(angle < 0.0 && visible)
+            {
+                visible = false;
+                end = loop_time;
+                this_sat.observation_periods.push_back({start, end});
+            }
+        }
+        observable_sats.push_back(this_sat);
     }
-    return return_vec;
+}
+
+
+
+std::vector<observableSat> SatObserver::get_observable_sats(std::vector<std::unique_ptr<Satellite>> *satellites, DateTime time_offset)
+{  
+    
 }
