@@ -100,10 +100,11 @@ struct observablePeriod
 
 struct observableSat
 {
-    std::shared_ptr<Satellite> sat;
-    bool observable;
+    //std::shared_ptr<Satellite> sat;
+    std::string satName;
+    //bool observable;
     CoordTopocentric topoCoord;
-    std::vector<observablePeriod> observation_periods;
+    //std::vector<observablePeriod> observation_periods;
 };
 
 
@@ -111,9 +112,11 @@ class SatObserver : public onEarthPoint
 {
 public:
     Observer obsv;
-    std::vector<observableSat> observable_sats;
+    //std::vector<SGP4> observable_sats;
 
     SatObserver(double lat, double longt);
-    SatObserver(double lat, double longt, std::vector<std::unique_ptr<Satellite>> *satellites);
-    std::vector<observableSat> get_observable_sats(std::vector<std::unique_ptr<Satellite>> *satellites);
+    //SatObserver(double lat, double longt, std::vector<std::unique_ptr<Satellite>> satellites);
+
+    //void addSatellite(std::shared_ptr<Satellite> sat);
+    std::vector<observableSat> get_observable_sats(std::vector<std::shared_ptr<Satellite>> &satellites, DateTime time);
 };

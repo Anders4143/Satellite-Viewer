@@ -103,14 +103,14 @@ void fullscreenToggle(GLFWwindow *window);
 
 
 //----------api functions
-void loadDotEnv(const std::string &filename);
-void cookie_setup();
-bool isSessionActive();
-Tle get_TLE_request(const std::string &norad_id);
-json norad_satcat_request(const std::string &norad_id);
-json norad_gp_request(const std::string &norad_id);
-json request(const std::string &url);
-void norad_api_request(std::string noradID);
+//void loadDotEnv(const std::string &filename);
+//void cookie_setup();
+//bool isSessionActive();
+//Tle get_TLE_request(const std::string &norad_id);
+//json norad_satcat_request(const std::string &norad_id);
+//json norad_gp_request(const std::string &norad_id);
+//json request(const std::string &url);
+//void norad_api_request(std::string noradID);
 
 int main()
 {
@@ -162,8 +162,7 @@ int main()
     // Setup Platform/Renderer backends
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init("#version 330");
-
-
+    
 //----------------------------------------------------------------------------
     // setttign the pojreciton matrix of the camera object
     camera.setProjectionMat(SRC_WIDTH, SRC_HEIGHT);
@@ -193,15 +192,15 @@ int main()
             deltaTime = currentFrame - lastFrame;
             lastFrame = currentFrame;
         }
-        while (!dataQueue.empty()) 
-        {
-            Tle data = dataQueue.pop();
-            satellites.emplace_back(new Satellite(data, sceneTime));
-        }
+        //while (!dataQueue.empty()) 
+        //{
+        //    Tle data = dataQueue.pop();
+        //    satellites.emplace_back(new Satellite(data, sceneTime));
+        //}
         //input
         processInput(window);
 
-        double time_offset = 0.0;
+        /*double time_offset = 0.0;
         // Start the Dear ImGui frame
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
@@ -328,7 +327,7 @@ int main()
                 satellites.erase(satellites.begin() + i);
             }
             ImGui::End();
-        }
+        }*/
         
 
         // rendering commands
@@ -336,25 +335,7 @@ int main()
         glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        for (auto& sat : satellites)
-        {
-            sat->Draw(&camera, time_offset, draw_orbits);
-        }
-
-        for (auto& obsv : observers)
-        {
-            obsv->Draw(&camera, time_offset);
-        }
-
-        stars.Draw(&camera);
-
-        // Drawing Earth and sun
-        earth.Draw(&camera, time_offset);
-        sun.Draw(&camera, time_offset);
-
-        // Rendering
-        ImGui::Render();
-        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+        satScene.render_scene(camera, io);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
@@ -469,7 +450,7 @@ void mouse_callback(GLFWwindow* window, double xpos, double ypos)
     }
 }  
 
-std::vector<PointInstance> createStars(int amount, float size_max, float radius)
+/*std::vector<PointInstance> createStars(int amount, float size_max, float radius)
 {
     //float radius = 20.0;
     float sizeLowerBound = size_max*0.5;
@@ -490,10 +471,10 @@ std::vector<PointInstance> createStars(int amount, float size_max, float radius)
     }
 
     return stars;
-}
+}*/
 
 //--------------------------------------------------------------------
-void loadDotEnv(const std::string& filename)
+/*void loadDotEnv(const std::string& filename)
 {
     std::ifstream envFile(filename);
     if (!envFile.is_open()) {
@@ -665,4 +646,4 @@ bool isSessionActive()
 void norad_api_request(std::string noradID)
 {
     dataQueue.push(get_TLE_request(noradID));
-}
+}*/

@@ -19,7 +19,7 @@ vector<Tle> ApiHandler::get_tle_data_queue()
 
 void ApiHandler::norad_tle_request(const std::string &noradID)
 {
-    thread t1(get_tle_from_request, noradID);
+    thread t1(&ApiHandler::get_tle_from_request, this, noradID);
     t1.detach();
 }
 

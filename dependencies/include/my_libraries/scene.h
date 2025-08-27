@@ -12,6 +12,12 @@
 #include <my_libraries/ApiHandler.h>
 #include <camera/camera.h>
 
+#include <imgui.h>
+#include "imgui_impl_glfw.h"
+#include "imgui_impl_opengl3.h"
+
+#include <iostream>
+
 using namespace std;
 using namespace libsgp4;
 
@@ -22,7 +28,11 @@ class Scene
 //memebers 
 public: 
     ApiHandler apiObj;
+
     DateTime sceneTime;
+    double time_offset = 0.0;
+    DateTime drawTime;
+
     bool drawOrbits;
     Points stars;
     Earth earth;
@@ -33,11 +43,11 @@ public:
     Scene();
     Scene(DateTime time, vector<shared_ptr<Satellite>> sats, vector<shared_ptr<SatObserver>> obvs);
 
-    void add_satellite();
-    void add_observer();
+    void add_satellite(Tle tle);
+    void add_observer(double lat, double longt);
     vector<shared_ptr<Satellite>> get_satellites();
     vector<shared_ptr<SatObserver>> get_observers();
-    void render_scene(Camera& camera);
+    void render_scene(Camera& camera, ImGuiIO& io);
 
-    void imgui();
+    void imgui(ImGuiIO& io);
 };

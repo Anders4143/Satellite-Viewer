@@ -145,7 +145,7 @@ void Points::updateInstanceVBO(std::vector<PointInstance> instances)
 const glm::vec3 satColor = glm::vec3(0.8, 0.8, 0.0);
 const float sat_size = 0.025f;
 const double DEG2RAD = M_PI / 180.0;
-const int numPointsOrbit = 20;  //number of points each orbit line is made up of
+const int numPointsOrbit = 50;  //number of points each orbit line is made up of
 
 
 Satellite::Satellite(Tle data) : 
@@ -166,11 +166,12 @@ void Satellite::Draw(Camera& myCamera, DateTime time, bool show_orbits)
     glm::vec3 pos_opengl = eci2opengl(glm::vec3(pos.x, pos.y, pos.z));
     sat_instance.pos = pos_opengl;
     sat_point.updateInstanceVBO(sat_instance);
-
     sat_point.Draw(myCamera);
+
     if(show_orbits)
     {
         std::vector<glm::vec3> orbit_points = update_orbit(time);
+        //std::cout << orbit_points.size() << std::endl;
         orbit.updateLine(orbit_points);
         orbit.Draw(myCamera);
     }
@@ -196,10 +197,10 @@ double Satellite::GMST(double jd)
     return gmst;
 }
 
-std::vector<glm::vec3> orbit_dummy_points()
+std::vector<glm::vec3> Satellite::orbit_dummy_points()
 {
     std::vector<glm::vec3> points;
-    for(int i = 0; i < numPointsOrbit; i ++)
+    for(int i = 0; i < numPointsOrbit+1; i ++)
     {
         points.push_back(glm::vec3(0.0));
     }
@@ -213,12 +214,14 @@ std::vector<glm::vec3> Satellite::update_orbit(DateTime time)
     double timeStep = period/(double)numPointsOrbit;
     //DateTime now = time;
     //DateTime one_orbit = now.AddMinutes(period);
-    for(double i = 0.0; i < period; i+=timeStep)
+    double i = 0.0;
+    while(i < period)
     {
         DateTime loopTime = time.AddMinutes(i);
         Eci eci = sgp4.FindPosition(loopTime);
         Vector sgp4Pos = eci.Position();
         points.push_back(eci2opengl(glm::vec3(sgp4Pos.x, sgp4Pos.y, sgp4Pos.z)));
+        i += timeStep;
     }
     //while(now < one_orbit)
     //{
@@ -294,7 +297,7 @@ obsv(lat, longt, 0.0)
 {
 }
 
-SatObserver::SatObserver(double lat, double longt, std::vector<std::unique_ptr<Satellite>> *satellites) : 
+/*SatObserver::SatObserver(double lat, double longt, std::vector<std::unique_ptr<Satellite>> *satellites) : 
 onEarthPoint(lat, longt, obsv_instance, red), 
 obsv(lat, longt, 0.0)
 {
@@ -333,11 +336,20 @@ obsv(lat, longt, 0.0)
         }
         observable_sats.push_back(this_sat);
     }
-}
+}*/
 
 
 
-std::vector<observableSat> SatObserver::get_observable_sats(std::vector<std::unique_ptr<Satellite>> *satellites, DateTime time_offset)
+std::vector<observableSat> SatObserver::get_observable_sats(std::vector<std::shared_ptr<Satellite>> &satellites, DateTime time)
 {  
-    
+    std::vector<observableSat> returnVec;
+    for(auto& sat : satellites)
+    {
+        CoordTopocentric topoCoord = obsv.GetLookAngle(sat->get_eci_coord(time));
+        if(topoCoord.elevation >= 0.0)
+        {
+            returnVec.push_back({sat->sat_tle.Name(), topoCoord});
+        }   
+    }
+    return returnVec;
 }
