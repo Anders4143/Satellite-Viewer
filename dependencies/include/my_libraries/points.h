@@ -87,6 +87,9 @@ public:
     CoordGeodetic geoCoord;
     Points earthPoint;
 
+    double get_latitude();
+    double get_longitude();
+
     onEarthPoint(double lat, double longt, PointInstance instance, glm::vec3 color);
 
     void Draw(Camera& myCamera, DateTime time);
@@ -111,12 +114,14 @@ struct observableSat
 class SatObserver : public onEarthPoint
 {
 public:
+    std::string obsvName;
     Observer obsv;
     //std::vector<SGP4> observable_sats;
 
-    SatObserver(double lat, double longt);
+    SatObserver(double lat, double longt, std::string name);
     //SatObserver(double lat, double longt, std::vector<std::unique_ptr<Satellite>> satellites);
 
     //void addSatellite(std::shared_ptr<Satellite> sat);
+    std::string get_name();
     std::vector<observableSat> get_observable_sats(std::vector<std::shared_ptr<Satellite>> &satellites, DateTime time);
 };

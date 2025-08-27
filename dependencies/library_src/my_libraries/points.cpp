@@ -274,6 +274,15 @@ earthPoint(instance, color)
 {
 }
 
+double onEarthPoint::get_latitude()
+{
+    return latitude;
+}
+double onEarthPoint::get_longitude()
+{
+    return longitude;
+}
+
 void onEarthPoint::Draw(Camera& myCamera, DateTime time)
 {
     Eci eci = Eci(time, geoCoord);
@@ -291,54 +300,17 @@ glm::vec3 red = glm::vec3(0.8, 0.0, 0.0);
 PointInstance obsv_instance = {glm::vec3(0.0), 0.0125};
 int one_week = 60*24*7;
 
-SatObserver::SatObserver(double lat, double longt) :
+SatObserver::SatObserver(double lat, double longt, std::string name) :
 onEarthPoint(lat, longt, obsv_instance, red), 
+obsvName(name),
 obsv(lat, longt, 0.0)
 {
 }
 
-/*SatObserver::SatObserver(double lat, double longt, std::vector<std::unique_ptr<Satellite>> *satellites) : 
-onEarthPoint(lat, longt, obsv_instance, red), 
-obsv(lat, longt, 0.0)
+std::string SatObserver::get_name()
 {
-    int i = 5;
-    int *j = &i;
-    std::unique_ptr<int> g = std::make_unique<int>(i);
-    std::cout << i << std::endl;
-
-    for(auto& sat: *satellites)
-    {
-        observableSat this_sat;
-        CoordTopocentric topoCoord = obsv.GetLookAngle(sat->get_eci_coord());
-        if(topoCoord.elevation < 0.0)
-            this_sat.observable = false;
-        else
-            this_sat.observable = true;
-        DateTime now = DateTime::Now();
-        bool visible = false;
-        DateTime start;
-        DateTime end;
-        for(int i = 0; i < one_week; i++)
-        {
-            DateTime loop_time = now.AddMinutes((double)i);
-            float angle = obsv.GetLookAngle(sat->get_eci_coord(loop_time)).elevation;
-            if(angle > 0.0 && !visible)
-            {
-                visible = true;
-                start = loop_time;
-            }
-            else if(angle < 0.0 && visible)
-            {
-                visible = false;
-                end = loop_time;
-                this_sat.observation_periods.push_back({start, end});
-            }
-        }
-        observable_sats.push_back(this_sat);
-    }
-}*/
-
-
+    return obsvName;
+}
 
 std::vector<observableSat> SatObserver::get_observable_sats(std::vector<std::shared_ptr<Satellite>> &satellites, DateTime time)
 {  

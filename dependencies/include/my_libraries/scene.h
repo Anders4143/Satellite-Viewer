@@ -44,7 +44,7 @@ public:
     Scene(DateTime time, vector<shared_ptr<Satellite>> sats, vector<shared_ptr<SatObserver>> obvs);
 
     void add_satellite(Tle tle);
-    void add_observer(double lat, double longt);
+    void add_observer(double lat, double longt, std::string name);
     vector<shared_ptr<Satellite>> get_satellites();
     vector<shared_ptr<SatObserver>> get_observers();
     void render_scene(Camera& camera, ImGuiIO& io);

@@ -50,9 +50,9 @@ void Scene::add_satellite(Tle tle)
     satellites.emplace_back(new Satellite(tle));
 }
 
-void Scene::add_observer(double lat, double longt)
+void Scene::add_observer(double lat, double longt, std::string name)
 { 
-    observers.emplace_back(new SatObserver(lat, longt));
+    observers.emplace_back(new SatObserver(lat, longt, name));
 }
 
 void Scene::render_scene(Camera& camera, ImGuiIO& io)
@@ -92,7 +92,6 @@ void Scene::imgui(ImGuiIO& io)
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
-
     {
         ImGui::Begin("Satellite Manager");
         ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
@@ -103,26 +102,49 @@ void Scene::imgui(ImGuiIO& io)
         drawTime = sceneTime.AddHours(time_offset);
         ImGui::Text("Date: %s", drawTime.ToString().c_str());
 
-
-        static char latBuf[32];
-        static char longBuf[32];
+        static char nameBuf[32] = "";
+        static char latBuf[32] = "";
+        static char longBuf[32] = "";
+        ImGui::InputText("Observer Name", nameBuf, IM_ARRAYSIZE(nameBuf));
         ImGui::InputText("Latitude", latBuf, IM_ARRAYSIZE(latBuf), ImGuiInputTextFlags_CharsDecimal);
         ImGui::InputText("Longitude", longBuf, IM_ARRAYSIZE(longBuf), ImGuiInputTextFlags_CharsDecimal);
         if (ImGui::Button("Add Observer"))
         {
-            std::string latitude_str = latBuf;
-            std::string longitude_str = longBuf;
-            double latitude = std::stod(latitude_str);
-            double longitude = std::stod(longitude_str);
-
-            add_observer(latitude, longitude);
-
-            latBuf[0] = '\0';
-            longBuf[0] = '\0';
-            std::cout << "lat: " << std::to_string(latitude) << " long: " << std::to_string(longitude) << std::endl;
+            bool ok = true;
+            double latitude = 0.0;
+            double longitude = 0.0;
+            if(nameBuf[0] == '\0' || latBuf[0] == '\0' || longBuf[0] == '\0')
+                ok = false;
+            else
+            {
+                try
+                {
+                    latitude  = std::stod(std::string(latBuf));
+                    longitude = std::stod(std::string(longBuf));
+                    if (!(latitude >= -90.0 && latitude <= 90.0))
+                        ok = false;
+                    if (!(longitude >= -180.0 && longitude <= 180.0))
+                        ok = false;
+                }
+                catch( ... )
+                {
+                    ok = false;
+                }  
+            }
+            
+            if(!ok)
+            {
+                ImGui::OpenPopup("Error Creating Observer");
+            }
+            else
+            {
+                add_observer(latitude, longitude, std::string(nameBuf));
+                std::cout << "lat: " << std::to_string(latitude) << " long: " << std::to_string(longitude) << " name: " << std::string(nameBuf) << std::endl;
+                nameBuf[0] = latBuf[0] = longBuf[0] = '\0';
+            }
         }
         
-        ImGui::Dummy(ImVec2(20,20));
+        ImGui::Separator();
         static char noradBuf[32];
         ImGui::InputText("Norad ID", noradBuf, IM_ARRAYSIZE(noradBuf), ImGuiInputTextFlags_CharsDecimal);
         if (ImGui::Button("Add Satellite"))// Buttons return true when clicked (most widgets return true when edited/activated)
@@ -133,7 +155,7 @@ void Scene::imgui(ImGuiIO& io)
         }
         ImGui::Checkbox("Show orbits", &drawOrbits);
 
-        ImGui::Dummy(ImVec2(20,20));
+        ImGui::Separator();
         ImGui::Text("Observers");
         std::vector<int> obsv_idxs_to_remove;
         for (int i = 0; i < observers.size(); i++)
@@ -143,7 +165,7 @@ void Scene::imgui(ImGuiIO& io)
 
             std::string header_str = "Observer " + std::to_string(i);
             ImGui::PushID(i);
-            if(ImGui::CollapsingHeader(header_str.c_str(), &keep_obsv))
+            if(ImGui::CollapsingHeader(obsv->get_name().c_str(), &keep_obsv))
             {
                 std::string lat_str = "Latitude: " + std::to_string(obsv->latitude);
                 std::string longt_str = "Longitude: " + std::to_string(obsv->longitude);
@@ -176,7 +198,7 @@ void Scene::imgui(ImGuiIO& io)
             observers.erase(observers.begin() + i);
         }
 
-        ImGui::Dummy(ImVec2(20,20));
+        ImGui::Separator();
         ImGui::Text("Satellites");
         std::vector<int> sat_idxs_to_remove;
         for (int i = 0; i < satellites.size(); i++)
@@ -216,6 +238,27 @@ void Scene::imgui(ImGuiIO& io)
         {
             satellites.erase(satellites.begin() + i);
         }
+
+
+        //pop up modals are defined here
+        ImVec2 center = ImGui::GetMainViewport()->GetCenter();
+        ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5, 0.50));
+        if(ImGui::BeginPopupModal("Error Creating Observer", NULL, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::Text(
+            "Observer could not be created\n"
+            "Make sure:\n"
+            "-Latitude/Longitude are valid decimal numbers\n"
+            "-Latitude in range [-90, 90].\n"
+            "-Longitude in range [180, 180].\n"
+            "-A name is assigned."
+            );
+            if(ImGui::Button("Ok", ImVec2(120, 0)))
+                ImGui::CloseCurrentPopup();
+
+            ImGui::EndPopup();
+        }
+
         ImGui::End();
     }
 }
