@@ -179,7 +179,10 @@ int main()
         }
 
         //input
-        processInput(window);
+        if(!satScene.get_imgui_focus_status())
+        {
+            processInput(window);
+        }
         // rendering commands
         glEnable(GL_DEPTH_TEST);
         glClearColor(0.0f, 0.0f, 0.0f, 0.0f);

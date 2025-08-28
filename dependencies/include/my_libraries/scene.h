@@ -27,6 +27,8 @@ class Scene
 {
 //memebers 
 public: 
+    bool imguiFocus = false;
+
     ApiHandler apiObj;
 
     DateTime sceneTime;
@@ -48,6 +50,8 @@ public:
     vector<shared_ptr<Satellite>> get_satellites();
     vector<shared_ptr<SatObserver>> get_observers();
     void render_scene(Camera& camera, ImGuiIO& io);
+
+    bool get_imgui_focus_status();
 
     void imgui(ImGuiIO& io);
 };

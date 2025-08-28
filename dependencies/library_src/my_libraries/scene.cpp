@@ -58,6 +58,7 @@ void Scene::add_satellite(Tle tle)
         catch(DecayedException e)
         {
             cout << "satellite has decayed" << endl;
+            apiObj.norad_tle_request("invalid_norad");
             satellites.pop_back();
         }
     }
@@ -103,9 +104,16 @@ void Scene::render_scene(Camera& camera, ImGuiIO& io)
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 }
 
+bool Scene::get_imgui_focus_status()
+{
+    return imguiFocus;
+}
+
 void Scene::imgui(ImGuiIO& io)
 {
-    //double time_offset = 0.0;
+
+    imguiFocus = ImGui::IsAnyItemActive();
+    
     // Start the Dear ImGui frame
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
@@ -124,6 +132,7 @@ void Scene::imgui(ImGuiIO& io)
         static char latBuf[32] = "";
         static char longBuf[32] = "";
         ImGui::InputText("Observer Name", nameBuf, IM_ARRAYSIZE(nameBuf));
+
         ImGui::InputText("Latitude", latBuf, IM_ARRAYSIZE(latBuf), ImGuiInputTextFlags_CharsDecimal);
         ImGui::InputText("Longitude", longBuf, IM_ARRAYSIZE(longBuf), ImGuiInputTextFlags_CharsDecimal);
         if (ImGui::Button("Add Observer"))
@@ -283,7 +292,7 @@ void Scene::imgui(ImGuiIO& io)
         ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5, 0.50));
         if(ImGui::BeginPopupModal("Norad Request Error", NULL, ImGuiWindowFlags_AlwaysAutoResize))
         {
-            ImGui::Text("Unable to complete request for the provided Norad ID\n");
+            ImGui::Text("Norad ID invalid or satellite has Decayed\n");
             ImGui::Separator();
 
             for(auto& i : errorList)
