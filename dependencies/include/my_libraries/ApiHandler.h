@@ -30,15 +30,25 @@ using json = nlohmann::json;
 
 //ApiHandler made to work with opengl
 //request are made and then retrieve through thread safe queues
+
+struct noradRequest
+{
+    string noradID;
+    bool requestStatus;
+};
+
 class ApiHandler
 {
 public:
     ApiHandler();
     vector<Tle> get_tle_data_queue();
+    vector<noradRequest> get_error_queue();
+
     void norad_tle_request(const std::string &noradID);
 
 private:
     TSqueue<Tle> dataQueue;
+    TSqueue<noradRequest> errorQueue;
     void cookie_setup();
     static bool is_session_active();
     void load_dotenv(const std::string &fileName);

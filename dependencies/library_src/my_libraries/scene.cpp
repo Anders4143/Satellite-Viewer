@@ -47,7 +47,25 @@ observers(obvs)
 
 void Scene::add_satellite(Tle tle)
 {
-    satellites.emplace_back(new Satellite(tle));
+    try
+    {
+        satellites.emplace_back(new Satellite(tle));
+        auto sat = satellites[satellites.size() - 1];
+        try
+        {
+            sat->get_eci_position(drawTime);
+        }
+        catch(DecayedException e)
+        {
+            cout << "satellite has decayed" << endl;
+            satellites.pop_back();
+        }
+    }
+    catch( ... )
+    {
+        cout << "Satellite Error" << endl;
+    }
+
 }
 
 void Scene::add_observer(double lat, double longt, std::string name)
@@ -239,6 +257,9 @@ void Scene::imgui(ImGuiIO& io)
             satellites.erase(satellites.begin() + i);
         }
 
+        vector<noradRequest> errorList = apiObj.get_error_queue();
+        if(!errorList.empty())
+            ImGui::OpenPopup("Norad Request Error");
 
         //pop up modals are defined here
         ImVec2 center = ImGui::GetMainViewport()->GetCenter();
@@ -253,6 +274,23 @@ void Scene::imgui(ImGuiIO& io)
             "-Longitude in range [180, 180].\n"
             "-A name is assigned."
             );
+            if(ImGui::Button("Ok", ImVec2(120, 0)))
+                ImGui::CloseCurrentPopup();
+
+            ImGui::EndPopup();
+        }
+
+        ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5, 0.50));
+        if(ImGui::BeginPopupModal("Norad Request Error", NULL, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::Text("Unable to complete request for the provided Norad ID\n");
+            ImGui::Separator();
+
+            for(auto& i : errorList)
+            {
+                ImGui::Text("-%s\n", i.noradID.c_str());
+            }
+
             if(ImGui::Button("Ok", ImVec2(120, 0)))
                 ImGui::CloseCurrentPopup();
 

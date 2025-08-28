@@ -17,6 +17,17 @@ vector<Tle> ApiHandler::get_tle_data_queue()
     return returnVec;
 }
 
+vector<noradRequest> ApiHandler::get_error_queue()
+{
+    vector<noradRequest> returnVec;
+    while(!errorQueue.empty())
+    {
+        noradRequest error = errorQueue.pop();
+        returnVec.push_back(error);
+    }
+    return returnVec;
+}
+
 void ApiHandler::norad_tle_request(const std::string &noradID)
 {
     thread t1(&ApiHandler::get_tle_from_request, this, noradID);
@@ -26,9 +37,16 @@ void ApiHandler::norad_tle_request(const std::string &noradID)
 void ApiHandler::get_tle_from_request(const std::string &noradID)
 {
     const std::string requestUrl = "https://www.space-track.org/basicspacedata/query/class/gp/NORAD_CAT_ID/" + noradID + "/";
-    json response = request(requestUrl);
-    Tle tle(response[0]["TLE_LINE0"],response[0]["TLE_LINE1"],response[0]["TLE_LINE2"]);
-    dataQueue.push(tle);
+    try
+    {
+        json response = request(requestUrl);
+        Tle tle(response[0]["TLE_LINE0"],response[0]["TLE_LINE1"],response[0]["TLE_LINE2"]);
+        dataQueue.push(tle);        
+    }
+    catch(...)
+    {
+        errorQueue.push({noradID, false});
+    }
 }
 
 
@@ -47,7 +65,7 @@ json ApiHandler::request(const std::string &url)
         request.setOpt<curlpp::options::Url>(url);
         request.setOpt<curlpp::options::CookieFile>("cookies.txt");
         request.perform();
-        std::cout << "Successful request " << std::endl;
+
         return json::parse(responseStream.str());
     }
     catch(curlpp::RuntimeError & e)
