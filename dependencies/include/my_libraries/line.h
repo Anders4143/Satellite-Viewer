@@ -21,5 +21,5 @@ public:
 
     void updateLine(std::vector<glm::vec3> new_line);
 
-    void Draw(Camera *sceneCamera);
+    void Draw(Camera& sceneCamera);
 };

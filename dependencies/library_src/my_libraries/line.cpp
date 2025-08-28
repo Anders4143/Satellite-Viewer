@@ -19,12 +19,12 @@ Line::~Line()
     glDeleteBuffers(1, &VBO);
 }
 
-void Line::Draw(Camera *sceneCamera)
+void Line::Draw(Camera& sceneCamera)
 {
     lineShader.use();
     lineShader.setMat4("model", glm::mat4(1.0));
-    lineShader.setMat4("view", sceneCamera->GetViewMatrix());
-    lineShader.setMat4("projection", sceneCamera->getProjectionMat());
+    lineShader.setMat4("view", sceneCamera.GetViewMatrix());
+    lineShader.setMat4("projection", sceneCamera.getProjectionMat());
     lineShader.setVec3("color", line_color);
     glBindVertexArray(VAO);
     glDrawArrays(GL_LINE_STRIP, 0, num_vertices);

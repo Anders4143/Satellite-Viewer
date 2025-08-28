@@ -43,7 +43,7 @@ public:
     virtual ~Points();// = default;
 
     void setColor(glm::vec3 color);
-    virtual void Draw(Camera *myCamera);
+    virtual void Draw(Camera& myCamera);
 
     void updateInstanceVBO(PointInstance instance);
     void updateInstanceVBO(std::vector<PointInstance> instances);
@@ -57,28 +57,24 @@ public:
     PointInstance sat_instance;
     Points sat_point;
     Line orbit;
-    DateTime time;
     OrbitalElements orbital_elements;
-
     
-    Satellite(Tle data, DateTime timeVal);
-
+    Satellite(Tle data);
 
     static void ECItoECEF(glm::vec3 eci, double jd, glm::vec3 &ecef);
     static double GMST(double jd);
 
     //void Draw(Camera *myCamera) override;
-    void Draw(Camera *myCamera, double time_offset, bool show_orbits);
-    glm::vec3 get_eci_position(); // returns vector of x, y, z values for eci position
-    glm::vec3 get_velocity();
-    CoordGeodetic get_geodetic_coord();
-    Eci get_eci_coord(); // returns Eci coordinates object;
+    void Draw(Camera& myCamera, DateTime time, bool show_orbits);
+    glm::vec3 get_eci_position(DateTime time); // returns vector of x, y, z values for eci position
+    glm::vec3 get_velocity(DateTime time);
+    CoordGeodetic get_geodetic_coord(DateTime time);
+    Eci get_eci_coord(DateTime time);
 
 private:
-    void position_update();
-    static glm::vec3 calculate_position(Tle data, DateTime timeVal);
-    std::vector<glm::vec3> initialize_orbit(Tle data);
-    std::vector<glm::vec3> update_orbit();
+    //std::vector<glm::vec3> initialize_orbit(Tle data);
+    std::vector<glm::vec3> update_orbit(DateTime time);
+    std::vector<glm::vec3> orbit_dummy_points();
 };
 
 
@@ -89,31 +85,43 @@ public:
     double longitude;
     PointInstance onEarthInstance;
     CoordGeodetic geoCoord;
-    DateTime time;
-    Points on_earth_point;
+    Points earthPoint;
 
-    onEarthPoint(double lat, double longt, DateTime scene_time, PointInstance instance, glm::vec3 color);
+    double get_latitude();
+    double get_longitude();
 
-    void Draw(Camera *myCamera, double time_offset);
+    onEarthPoint(double lat, double longt, PointInstance instance, glm::vec3 color);
 
+    void Draw(Camera& myCamera, DateTime time);
+};
 
-
-private:
-    glm::vec3 get_opengl_position();
+struct observablePeriod
+{
+    DateTime Start;
+    DateTime End;
 };
 
 struct observableSat
 {
-    std::string sat_name;
+    //std::shared_ptr<Satellite> sat;
+    std::string satName;
+    //bool observable;
     CoordTopocentric topoCoord;
+    //std::vector<observablePeriod> observation_periods;
 };
+
 
 class SatObserver : public onEarthPoint
 {
 public:
+    std::string obsvName;
     Observer obsv;
+    //std::vector<SGP4> observable_sats;
 
-    SatObserver(double lat, double longt);
+    SatObserver(double lat, double longt, std::string name);
+    //SatObserver(double lat, double longt, std::vector<std::unique_ptr<Satellite>> satellites);
 
-    std::vector<observableSat> get_observable_sats(std::vector<std::unique_ptr<Satellite>> *satellites);
+    //void addSatellite(std::shared_ptr<Satellite> sat);
+    std::string get_name();
+    std::vector<observableSat> get_observable_sats(std::vector<std::shared_ptr<Satellite>> &satellites, DateTime time);
 };

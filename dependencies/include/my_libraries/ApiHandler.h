@@ -1,0 +1,57 @@
+#pragma once
+
+//-------curl libraries
+#include <curlpp/cURLpp.hpp>
+#include <curlpp/Easy.hpp>
+#include <curlpp/Options.hpp>
+#include <curlpp/Exception.hpp>
+//-------json library
+#include <nlohmann/json.hpp>
+
+#include <my_libraries/TSqueue.h>
+
+#include <libsgp4/SGP4.h>
+#include <libsgp4/Tle.h>
+#include <libsgp4/DateTime.h>
+#include <libsgp4/CoordTopocentric.h>
+#include <libsgp4/CoordGeodetic.h>
+#include <libsgp4/Observer.h>
+
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <thread>
+
+using namespace std;
+using namespace libsgp4;
+using namespace curlpp::options;
+using json = nlohmann::json;
+
+
+//ApiHandler made to work with opengl
+//request are made and then retrieve through thread safe queues
+
+struct noradRequest
+{
+    string noradID;
+    bool requestStatus;
+};
+
+class ApiHandler
+{
+public:
+    ApiHandler();
+    vector<Tle> get_tle_data_queue();
+    vector<noradRequest> get_error_queue();
+
+    void norad_tle_request(const std::string &noradID);
+
+private:
+    TSqueue<Tle> dataQueue;
+    TSqueue<noradRequest> errorQueue;
+    void cookie_setup();
+    static bool is_session_active();
+    void load_dotenv(const std::string &fileName);
+    json request(const std::string &url);
+    void get_tle_from_request(const std::string &noradID);
+};
