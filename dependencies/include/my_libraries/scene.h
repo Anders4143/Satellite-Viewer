@@ -17,15 +17,28 @@
 #include "imgui_impl_opengl3.h"
 
 #include <iostream>
+#include <fstream>
 
+#include <nlohmann/json.hpp>
+
+using json = nlohmann::json;
 using namespace std;
 using namespace libsgp4;
 
 std::vector<PointInstance> createStars(int amount, float size_max, float radius);
 
+struct sceneData 
+{
+    string name;
+    int64_t dateTicks;
+    vector<observerData> oData;
+    vector<satelliteData> sData;
+};
+
+void to_json(json& j, const sceneData& sc);
+
 class Scene
 {
-//memebers 
 public: 
     bool imguiFocus = false;
 
@@ -50,8 +63,11 @@ public:
     vector<shared_ptr<Satellite>> get_satellites();
     vector<shared_ptr<SatObserver>> get_observers();
     void render_scene(Camera& camera, ImGuiIO& io);
-
+    void save_scene(string name);
+    void clear_scene();
+    void load_scene();
     bool get_imgui_focus_status();
-
     void imgui(ImGuiIO& io);
+    vector<satelliteData> get_sat_data();
+    vector<observerData> get_observer_data();
 };

@@ -4,3 +4,4 @@ main
 imgui.ini
 .vscode
 build
+save_files/*

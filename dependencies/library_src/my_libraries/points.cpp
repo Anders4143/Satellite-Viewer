@@ -261,6 +261,11 @@ Eci Satellite::get_eci_coord(DateTime eci_time)
     return sgp4.FindPosition(eci_time);
 }
 
+satelliteData Satellite::get_sat_data()
+{
+    return {sat_tle.Name(), sat_tle.Line1(), sat_tle.Line2()};
+}
+
 //--------------------------------------------------------------------------------
 //--------------------------------------------------------------------------------
 //--------------------------------------------------------------------------------
@@ -307,9 +312,22 @@ obsv(lat, longt, 0.0)
 {
 }
 
+SatObserver::SatObserver(observerData data) :
+onEarthPoint(data.latitude, data.longitude, obsv_instance, red),
+obsvName(data.name),
+obsv(data.latitude, data.longitude, 0.0)
+{
+}
+
+
 std::string SatObserver::get_name()
 {
     return obsvName;
+}
+
+observerData SatObserver::get_obsv_data()
+{
+    return {latitude, longitude, obsvName};
 }
 
 std::vector<observableSat> SatObserver::get_observable_sats(std::vector<std::shared_ptr<Satellite>> &satellites, DateTime time)
@@ -324,4 +342,24 @@ std::vector<observableSat> SatObserver::get_observable_sats(std::vector<std::sha
         }   
     }
     return returnVec;
+}
+
+//-----------------------------------
+//to json overloads
+void to_json(json& j, const observerData& o)
+{
+    j = json{
+        {"obsvName", o.name},
+        {"latitude", o.latitude},
+        {"longitude", o.longitude}
+    };
+}
+
+void to_json(json& j, const satelliteData& s)
+{
+    j = json{
+        {"satName", s.name},
+        {"tleLine1", s.tleLine1},
+        {"tleLine2", s.tleLine2}
+    };
 }
