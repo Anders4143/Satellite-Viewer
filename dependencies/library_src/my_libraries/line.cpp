@@ -27,7 +27,7 @@ void Line::Draw(Camera& sceneCamera)
     lineShader.setMat4("projection", sceneCamera.getProjectionMat());
     lineShader.setVec3("color", line_color);
     glBindVertexArray(VAO);
-    glDrawArrays(GL_LINE_STRIP, 0, num_vertices);
+    glDrawArrays(GL_LINE_LOOP, 0, num_vertices);
 }
 
 void Line::updateLine(std::vector<glm::vec3> new_line)

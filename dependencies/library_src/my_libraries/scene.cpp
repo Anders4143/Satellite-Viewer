@@ -45,6 +45,77 @@ observers(obvs)
 {
 }
 
+void to_json(json& j, const sceneData& sc)
+{
+    j = json{
+        {"sceneName", sc.name},
+        {"dateTicks", sc.dateTicks},
+        {"observers", sc.oData},
+        {"satellites", sc.sData}
+    };
+}
+
+void Scene::clear_scene()
+{
+    satellites.clear();
+    observers.clear();
+    time_offset = 0.0;
+}
+
+vector<satelliteData> Scene::get_sat_data()
+{
+    vector<satelliteData> returnVec;
+    for(auto& sat : satellites)
+    {
+        returnVec.push_back(sat->get_sat_data());
+    }
+    return returnVec;
+}
+
+vector<observerData> Scene::get_observer_data()
+{
+    vector<observerData> returnVec;
+    for(auto& obsv : observers)
+    {
+        returnVec.push_back(obsv->get_obsv_data());
+    }
+    return returnVec;
+}
+
+void Scene::save_scene(string name)
+{
+    const string fileName = "save_files/scene_saves.json";
+    sceneData sceneState = {name, sceneTime.Ticks(), get_observer_data(), get_sat_data()};
+    json Scenes;
+    ifstream inSaveFile(fileName);
+    if(inSaveFile.is_open())
+    {
+        try
+        {
+            inSaveFile >> Scenes;
+        }
+        catch(const std::exception& e)
+        {
+            std::cerr << "Error parsing JSON, starting fresh: " << e.what() << "\n";
+            Scenes = json::array();
+        }
+    }
+
+    Scenes.push_back(sceneState); 
+
+    ofstream outSaveFile(fileName);
+    outSaveFile << Scenes.dump(4);
+
+    clear_scene();
+
+    return;
+}
+
+void Scene::load_scene()
+{
+    return;
+}
+
 void Scene::add_satellite(Tle tle)
 {
     try
@@ -113,7 +184,7 @@ void Scene::imgui(ImGuiIO& io)
 {
 
     imguiFocus = ImGui::IsAnyItemActive();
-    
+
     // Start the Dear ImGui frame
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
@@ -121,6 +192,35 @@ void Scene::imgui(ImGuiIO& io)
     {
         ImGui::Begin("Satellite Manager");
         ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
+
+        ImGui::Separator();
+        if(ImGui::Button("Reset Scene"))
+        {
+            clear_scene();
+        }
+        ImGui::SameLine();
+        if(ImGui::Button("Save Scene"))
+        {
+            ImGui::OpenPopup("Save Window");
+        }
+        if(ImGui::BeginPopup("Save Window"))
+        {   
+            static char saveNameBuf[32] = "";
+            ImGui::InputText("Save Name", saveNameBuf, IM_ARRAYSIZE(saveNameBuf));
+            if(ImGui::Button("Save"))
+            {
+                save_scene(string(saveNameBuf));
+                saveNameBuf[0] = '\0';
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Load Scene"))
+        {
+            load_scene();
+        }
+        ImGui::Separator();
 
         double high = 2.0;// 1 week = 168.0
         double low = 0.0;// 2 hrs is just enough to see one full orbit for most LEO sats
@@ -132,7 +232,6 @@ void Scene::imgui(ImGuiIO& io)
         static char latBuf[32] = "";
         static char longBuf[32] = "";
         ImGui::InputText("Observer Name", nameBuf, IM_ARRAYSIZE(nameBuf));
-
         ImGui::InputText("Latitude", latBuf, IM_ARRAYSIZE(latBuf), ImGuiInputTextFlags_CharsDecimal);
         ImGui::InputText("Longitude", longBuf, IM_ARRAYSIZE(longBuf), ImGuiInputTextFlags_CharsDecimal);
         if (ImGui::Button("Add Observer"))

@@ -20,6 +20,9 @@
 #include <my_libraries/line.h>
 #include <my_libraries/Earth.h>
 
+#include <nlohmann/json.hpp>
+using json = nlohmann::json;
+
 struct PointInstance {
     glm::vec3 pos;   // Center of the point
     float size;      // Size of the point (scale factor)
@@ -49,6 +52,15 @@ public:
     void updateInstanceVBO(std::vector<PointInstance> instances);
 };
 
+struct satelliteData
+{
+    std::string name;
+    std::string tleLine1;
+    std::string tleLine2;
+};
+
+void to_json(json& j, const satelliteData& s);
+
 class Satellite// : public Points
 {
 public:
@@ -70,6 +82,7 @@ public:
     glm::vec3 get_velocity(DateTime time);
     CoordGeodetic get_geodetic_coord(DateTime time);
     Eci get_eci_coord(DateTime time);
+    satelliteData get_sat_data();
 
 private:
     //std::vector<glm::vec3> initialize_orbit(Tle data);
@@ -110,6 +123,14 @@ struct observableSat
     //std::vector<observablePeriod> observation_periods;
 };
 
+struct observerData
+{
+    double latitude;
+    double longitude;
+    std::string name;
+};
+
+void to_json(json& j, const observerData& o);
 
 class SatObserver : public onEarthPoint
 {
@@ -119,9 +140,11 @@ public:
     //std::vector<SGP4> observable_sats;
 
     SatObserver(double lat, double longt, std::string name);
+    SatObserver(observerData data);
     //SatObserver(double lat, double longt, std::vector<std::unique_ptr<Satellite>> satellites);
 
     //void addSatellite(std::shared_ptr<Satellite> sat);
     std::string get_name();
     std::vector<observableSat> get_observable_sats(std::vector<std::shared_ptr<Satellite>> &satellites, DateTime time);
+    observerData get_obsv_data();
 };
