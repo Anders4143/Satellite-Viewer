@@ -43,7 +43,7 @@ public:
     
     Points(PointInstance instance, glm::vec3 color);
     Points(std::vector<PointInstance> instances, glm::vec3 color);
-    virtual ~Points();// = default;
+    ~Points();// = default;
 
     void setColor(glm::vec3 color);
     virtual void Draw(Camera& myCamera);
@@ -61,7 +61,7 @@ struct satelliteData
 
 void to_json(json& j, const satelliteData& s);
 
-class Satellite// : public Points
+class Satellite
 {
 public:
     Tle sat_tle;
@@ -72,6 +72,7 @@ public:
     OrbitalElements orbital_elements;
     
     Satellite(Tle data);
+    //Satellite(satelliteData data);
 
     static void ECItoECEF(glm::vec3 eci, double jd, glm::vec3 &ecef);
     static double GMST(double jd);
@@ -137,13 +138,10 @@ class SatObserver : public onEarthPoint
 public:
     std::string obsvName;
     Observer obsv;
-    //std::vector<SGP4> observable_sats;
 
     SatObserver(double lat, double longt, std::string name);
     SatObserver(observerData data);
-    //SatObserver(double lat, double longt, std::vector<std::unique_ptr<Satellite>> satellites);
 
-    //void addSatellite(std::shared_ptr<Satellite> sat);
     std::string get_name();
     std::vector<observableSat> get_observable_sats(std::vector<std::shared_ptr<Satellite>> &satellites, DateTime time);
     observerData get_obsv_data();

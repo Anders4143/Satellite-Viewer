@@ -203,18 +203,6 @@ void Scene::imgui(ImGuiIO& io)
         {
             ImGui::OpenPopup("Save Window");
         }
-        if(ImGui::BeginPopup("Save Window"))
-        {   
-            static char saveNameBuf[32] = "";
-            ImGui::InputText("Save Name", saveNameBuf, IM_ARRAYSIZE(saveNameBuf));
-            if(ImGui::Button("Save"))
-            {
-                save_scene(string(saveNameBuf));
-                saveNameBuf[0] = '\0';
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::EndPopup();
-        }
         ImGui::SameLine();
         if (ImGui::Button("Load Scene"))
         {
@@ -379,7 +367,7 @@ void Scene::imgui(ImGuiIO& io)
             "Make sure:\n"
             "-Latitude/Longitude are valid decimal numbers\n"
             "-Latitude in range [-90, 90].\n"
-            "-Longitude in range [180, 180].\n"
+            "-Longitude in range [-180, 180].\n"
             "-A name is assigned."
             );
             if(ImGui::Button("Ok", ImVec2(120, 0)))
@@ -402,6 +390,26 @@ void Scene::imgui(ImGuiIO& io)
             if(ImGui::Button("Ok", ImVec2(120, 0)))
                 ImGui::CloseCurrentPopup();
 
+            ImGui::EndPopup();
+        }
+
+        ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5, 0.50));
+        if(ImGui::BeginPopupModal("Save Window", NULL, ImGuiWindowFlags_AlwaysAutoResize))
+        {   
+            static char saveNameBuf[32] = "";
+            ImGui::InputText("Save Name", saveNameBuf, IM_ARRAYSIZE(saveNameBuf));
+            if(ImGui::Button("Save"))
+            {
+                save_scene(string(saveNameBuf));
+                saveNameBuf[0] = '\0';
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if(ImGui::Button("Cancel"))
+            {
+                saveNameBuf[0] = '\0';
+                ImGui::CloseCurrentPopup();
+            }
             ImGui::EndPopup();
         }
 
