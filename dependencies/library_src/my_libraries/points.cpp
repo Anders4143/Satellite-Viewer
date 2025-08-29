@@ -158,7 +158,7 @@ orbital_elements(data)
 {
 }
 
-/*Satellite::Satellite(satelliteData data) :
+Satellite::Satellite(satelliteData data) :
 sat_tle(Tle(data.name, data.tleLine1, data.tleLine2)),
 sgp4(SGP4(sat_tle)), 
 sat_instance({glm::vec3(0.0), sat_size}),
@@ -166,8 +166,7 @@ sat_point(sat_instance, satColor),
 orbit(orbit_dummy_points(), satColor),
 orbital_elements(sat_tle)
 {
-}*/
-
+}
 void Satellite::Draw(Camera& myCamera, DateTime time, bool show_orbits)
 {
     //updates sat instance to draw with the time provided
@@ -231,6 +230,7 @@ std::vector<glm::vec3> Satellite::update_orbit(DateTime time)
         points.push_back(eci2opengl(glm::vec3(sgp4Pos.x, sgp4Pos.y, sgp4Pos.z)));
         i += timeStep;
     }
+    return points;
 }
 
 glm::vec3 Satellite::get_eci_position(DateTime time)

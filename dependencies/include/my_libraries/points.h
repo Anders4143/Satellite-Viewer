@@ -72,7 +72,7 @@ public:
     OrbitalElements orbital_elements;
     
     Satellite(Tle data);
-    //Satellite(satelliteData data);
+    Satellite(satelliteData data);
 
     static void ECItoECEF(glm::vec3 eci, double jd, glm::vec3 &ecef);
     static double GMST(double jd);
