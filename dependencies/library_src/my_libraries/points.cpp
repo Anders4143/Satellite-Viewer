@@ -352,6 +352,13 @@ void to_json(json& j, const observerData& o)
     };
 }
 
+void from_json(const json& j, observerData& o)
+{
+    j.at("obsvNmae").get_to(o.name);
+    j.at("latitude").get_to(o.latitude);
+    j.at("longitude").get_to(o.longitude);
+}
+
 void to_json(json& j, const satelliteData& s)
 {
     j = json{
@@ -359,4 +366,11 @@ void to_json(json& j, const satelliteData& s)
         {"tleLine1", s.tleLine1},
         {"tleLine2", s.tleLine2}
     };
+}
+
+void from_json(const json&j, satelliteData& s)
+{
+    j.at("satName").get_to(s.name);
+    j.at("tleLine1").get_to(s.tleLine1);
+    j.at("tleLine2").get_to(s.tleLine2);
 }

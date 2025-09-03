@@ -24,6 +24,24 @@ std::vector<PointInstance> createStars(int amount, float size_max, float starRad
     return stars;
 }
 
+void to_json(json& j, const sceneData& sc)
+{
+    j = json{
+        {"sceneName", sc.name},
+        {"dateTicks", sc.dateTicks},
+        {"observers", sc.oData},
+        {"satellites", sc.sData}
+    };
+}
+
+void from_json(const json& j, sceneData& sc)
+{
+    j.at("sceneName").get_to(sc.name);
+    j.at("dateTicks").get_to(sc.dateTicks);
+    j.at("observers").get_to(sc.oData);
+    j.at("satellites").get_to(sc.sData);
+}
+
 int numStars = 8000;
 float sizeMax = 2.0f;
 float radius = 750.0f;
@@ -43,16 +61,6 @@ stars(createStars(numStars, sizeMax, radius), white),
 satellites(sats),
 observers(obvs)
 {
-}
-
-void to_json(json& j, const sceneData& sc)
-{
-    j = json{
-        {"sceneName", sc.name},
-        {"dateTicks", sc.dateTicks},
-        {"observers", sc.oData},
-        {"satellites", sc.sData}
-    };
 }
 
 void Scene::clear_scene()
@@ -82,7 +90,7 @@ vector<observerData> Scene::get_observer_data()
     return returnVec;
 }
 
-void Scene::save_scene(string name)
+bool Scene::save_scene(string name)
 {
     const string fileName = "save_files/scene_saves.json";
     sceneData sceneState = {name, sceneTime.Ticks(), get_observer_data(), get_sat_data()};
@@ -101,6 +109,15 @@ void Scene::save_scene(string name)
         }
     }
 
+    for(auto& i : Scenes)
+    {
+        if(name == i["sceneName"])
+        {
+            cout << "duplicate name" << endl;
+            return false;
+        }
+    }
+
     Scenes.push_back(sceneState); 
 
     ofstream outSaveFile(fileName);
@@ -108,7 +125,7 @@ void Scene::save_scene(string name)
 
     clear_scene();
 
-    return;
+    return true;
 }
 
 void Scene::load_scene()
@@ -358,6 +375,8 @@ void Scene::imgui(ImGuiIO& io)
             ImGui::OpenPopup("Norad Request Error");
 
         //pop up modals are defined here
+        //------------------------------------------------
+        //------------------------------------------------
         ImVec2 center = ImGui::GetMainViewport()->GetCenter();
         ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5, 0.50));
         if(ImGui::BeginPopupModal("Error Creating Observer", NULL, ImGuiWindowFlags_AlwaysAutoResize))
@@ -396,14 +415,31 @@ void Scene::imgui(ImGuiIO& io)
         ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5, 0.50));
         if(ImGui::BeginPopupModal("Save Window", NULL, ImGuiWindowFlags_AlwaysAutoResize))
         {   
+            static string error_msg = "";
             static char saveNameBuf[32] = "";
             ImGui::InputText("Save Name", saveNameBuf, IM_ARRAYSIZE(saveNameBuf));
             if(ImGui::Button("Save"))
             {
-                save_scene(string(saveNameBuf));
-                saveNameBuf[0] = '\0';
-                ImGui::CloseCurrentPopup();
+                if(saveNameBuf[0] == '\0')
+                {
+                    error_msg += "-Scene needs a name to be saved";
+                    ImGui::OpenPopup("Save Scene Error");
+                }
+                else if(!save_scene(string(saveNameBuf)))
+                {
+                    saveNameBuf[0] = '\0';
+                    ImGui::OpenPopup("Save Scene Error");
+                    error_msg += "-Scene already saved with this name\n";
+                }
+                else
+                {
+                    saveNameBuf[0] = '\0';
+                    ImGui::CloseCurrentPopup();
+                }
             }
+
+            save_scene_error(error_msg);
+
             ImGui::SameLine();
             if(ImGui::Button("Cancel"))
             {
@@ -413,6 +449,23 @@ void Scene::imgui(ImGuiIO& io)
             ImGui::EndPopup();
         }
 
+        //imgui end
         ImGui::End();
+    }
+}
+
+void save_scene_error(string& error)
+{
+    ImVec2 center = ImGui::GetMainViewport()->GetCenter();
+    ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5, 0.50));
+    if(ImGui::BeginPopupModal("Save Scene Error", NULL, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        ImGui::Text(error.c_str());
+        if(ImGui::Button("Ok"))
+        {
+            ImGui::CloseCurrentPopup();
+            error = "";
+        }
+        ImGui::EndPopup();
     }
 }

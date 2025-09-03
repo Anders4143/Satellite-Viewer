@@ -60,6 +60,7 @@ struct satelliteData
 };
 
 void to_json(json& j, const satelliteData& s);
+void from_json(const json&j, satelliteData& s);
 
 class Satellite
 {
@@ -132,6 +133,7 @@ struct observerData
 };
 
 void to_json(json& j, const observerData& o);
+void from_json(const json& j, observerData& o);
 
 class SatObserver : public onEarthPoint
 {
