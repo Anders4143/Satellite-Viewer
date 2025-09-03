@@ -67,10 +67,11 @@ public:
     void render_scene(Camera& camera, ImGuiIO& io);
     bool save_scene(string name);
     void clear_scene();
-    void load_scene();
+    void load_scene(sceneData scene);
     vector<string> get_saved_scenes(); //returns a a vector containing the names of all saved scenes
     bool get_imgui_focus_status();
     void imgui(ImGuiIO& io);
     vector<satelliteData> get_sat_data();
     vector<observerData> get_observer_data();
+    json get_json_save_file();
 };

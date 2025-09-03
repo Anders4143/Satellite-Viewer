@@ -354,7 +354,7 @@ void to_json(json& j, const observerData& o)
 
 void from_json(const json& j, observerData& o)
 {
-    j.at("obsvNmae").get_to(o.name);
+    j.at("obsvName").get_to(o.name);
     j.at("latitude").get_to(o.latitude);
     j.at("longitude").get_to(o.longitude);
 }

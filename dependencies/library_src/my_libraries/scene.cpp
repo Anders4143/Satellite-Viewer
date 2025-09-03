@@ -90,6 +90,26 @@ vector<observerData> Scene::get_observer_data()
     return returnVec;
 }
 
+json Scene::get_json_save_file()
+{
+    const string fileName = "save_files/scene_saves.json";
+    json Scenes;
+    ifstream inSaveFile(fileName);
+    if(inSaveFile.is_open())
+    {
+        try
+        {
+            inSaveFile >> Scenes;
+        }
+        catch(const std::exception& e)
+        {
+            std::cerr << "Error parsing JSON, starting fresh: " << e.what() << "\n";
+            Scenes = json::array();
+        }
+    }
+    return Scenes;
+}
+
 bool Scene::save_scene(string name)
 {
     const string fileName = "save_files/scene_saves.json";
@@ -128,8 +148,19 @@ bool Scene::save_scene(string name)
     return true;
 }
 
-void Scene::load_scene()
+void Scene::load_scene(sceneData scene)
 {
+    cout << "trying to load scene" << endl;
+    clear_scene();
+    sceneTime = DateTime(scene.dateTicks);
+    for(auto& sat : scene.sData)
+    {
+        satellites.emplace_back(new Satellite(sat));
+    }
+    for(auto& obsv : scene.oData)
+    {
+        observers.emplace_back(new SatObserver(obsv));
+    }
     return;
 }
 
@@ -223,7 +254,7 @@ void Scene::imgui(ImGuiIO& io)
         ImGui::SameLine();
         if (ImGui::Button("Load Scene"))
         {
-            load_scene();
+            ImGui::OpenPopup("Load Window");
         }
         ImGui::Separator();
 
@@ -373,6 +404,7 @@ void Scene::imgui(ImGuiIO& io)
         vector<noradRequest> errorList = apiObj.get_error_queue();
         if(!errorList.empty())
             ImGui::OpenPopup("Norad Request Error");
+        
 
         //pop up modals are defined here
         //------------------------------------------------
@@ -448,6 +480,39 @@ void Scene::imgui(ImGuiIO& io)
             }
             ImGui::EndPopup();
         }
+
+        ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5, 0.50));
+        ImGui::SetNextWindowSize(ImVec2(400,200), ImGuiCond_Appearing);
+        bool unused_open = true;
+        if(ImGui::BeginPopupModal("Load Window", &unused_open))
+        {
+            json json_scenes = get_json_save_file();
+            vector<sceneData> scenes = json_scenes.get<vector<sceneData>>();
+            for(auto& scene : scenes)
+            {
+                if(ImGui::CollapsingHeader(scene.name.c_str()))
+                {
+                    int num_sats = scene.sData.size();
+                    int num_obsv = scene.oData.size();
+                    DateTime this_time(scene.dateTicks);
+
+                    ImGui::Text("\t%s", this_time.ToString().c_str());
+                    ImGui::Text("\t%d satellites", num_sats);
+                    ImGui::Text("\t%d observers", num_obsv);
+
+                    ImGui::SetCursorPosX(15.0);
+                    if(ImGui::Button("Load"))
+                    {
+                        load_scene(scene);
+                        ImGui::CloseCurrentPopup();
+                    }
+                }
+            }
+            ImGui::EndPopup();
+        }
+        //end of popup modal definitions
+        //-----------------------------------------------------
+        //-----------------------------------------------------
 
         //imgui end
         ImGui::End();
