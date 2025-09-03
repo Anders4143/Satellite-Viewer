@@ -68,6 +68,7 @@ void Scene::clear_scene()
     satellites.clear();
     observers.clear();
     time_offset = 0.0;
+    sceneTime = DateTime::Now();
 }
 
 vector<satelliteData> Scene::get_sat_data()
@@ -264,6 +265,47 @@ void Scene::imgui(ImGuiIO& io)
         drawTime = sceneTime.AddHours(time_offset);
         ImGui::Text("Date: %s", drawTime.ToString().c_str());
 
+        ImGui::Text("Days:");
+        ImGui::SameLine();
+        ImGui::PushID("Days-");
+        if(ImGui::Button("-"))
+        {
+            sceneTime = sceneTime.AddDays(-1.0);
+            
+        }
+        ImGui::PopID();
+        ImGui::SameLine();
+        ImGui::PushID("Days+");
+        if(ImGui::Button("+"))
+        {
+            sceneTime = sceneTime.AddDays(1.0);
+            
+        }
+        ImGui::PopID();
+        ImGui::SameLine();
+        ImGui::Text("Hours:");
+        ImGui::SameLine();
+        ImGui::PushID("Hours-");
+        if(ImGui::Button("-"))
+        {
+            sceneTime = sceneTime.AddHours(-1.0);
+            
+        }
+        ImGui::PopID();
+        ImGui::SameLine();
+        ImGui::PushID("Hours+");
+        if(ImGui::Button("+"))
+        {
+            sceneTime = sceneTime.AddHours(1.0);
+            
+        }
+        ImGui::PopID();
+        if(ImGui::Button("Set To Current Time"))
+        {
+            sceneTime = DateTime::Now();
+        }
+        ImGui::Separator();
+
         static char nameBuf[32] = "";
         static char latBuf[32] = "";
         static char longBuf[32] = "";
@@ -305,8 +347,8 @@ void Scene::imgui(ImGuiIO& io)
                 nameBuf[0] = latBuf[0] = longBuf[0] = '\0';
             }
         }
-        
         ImGui::Separator();
+
         static char noradBuf[32];
         ImGui::InputText("Norad ID", noradBuf, IM_ARRAYSIZE(noradBuf), ImGuiInputTextFlags_CharsDecimal);
         if (ImGui::Button("Add Satellite"))// Buttons return true when clicked (most widgets return true when edited/activated)
@@ -316,8 +358,8 @@ void Scene::imgui(ImGuiIO& io)
             noradBuf[0] = '\0';
         }
         ImGui::Checkbox("Show orbits", &drawOrbits);
-
         ImGui::Separator();
+
         ImGui::Text("Observers");
         std::vector<int> obsv_idxs_to_remove;
         for (int i = 0; i < observers.size(); i++)
@@ -359,8 +401,8 @@ void Scene::imgui(ImGuiIO& io)
         {
             observers.erase(observers.begin() + i);
         }
-
         ImGui::Separator();
+
         ImGui::Text("Satellites");
         std::vector<int> sat_idxs_to_remove;
         for (int i = 0; i < satellites.size(); i++)
@@ -490,6 +532,7 @@ void Scene::imgui(ImGuiIO& io)
             vector<sceneData> scenes = json_scenes.get<vector<sceneData>>();
             for(auto& scene : scenes)
             {
+                ImGui::PushID(scene.name.c_str());
                 if(ImGui::CollapsingHeader(scene.name.c_str()))
                 {
                     int num_sats = scene.sData.size();
@@ -497,9 +540,24 @@ void Scene::imgui(ImGuiIO& io)
                     DateTime this_time(scene.dateTicks);
 
                     ImGui::Text("\t%s", this_time.ToString().c_str());
-                    ImGui::Text("\t%d satellites", num_sats);
-                    ImGui::Text("\t%d observers", num_obsv);
+                    if(ImGui::TreeNode((std::to_string(num_sats) + " Satellites").c_str()))
+                    {
+                        for(auto& sat : scene.sData)
+                        {
+                            ImGui::Text("\t%s",sat.name.c_str());
+                        }
+                        ImGui::TreePop();
+                    }
 
+                    if(ImGui::TreeNode((std::to_string(num_obsv) + " Observers").c_str()))
+                    {
+                        for(auto& obsv : scene.oData)
+                        {
+                            ImGui::Text("\t%s",obsv.name.c_str());
+                        }
+                        ImGui::TreePop();
+                    }
+                    
                     ImGui::SetCursorPosX(15.0);
                     if(ImGui::Button("Load"))
                     {
@@ -507,6 +565,7 @@ void Scene::imgui(ImGuiIO& io)
                         ImGui::CloseCurrentPopup();
                     }
                 }
+                ImGui::PopID();
             }
             ImGui::EndPopup();
         }

@@ -46,6 +46,7 @@ public:
 
     ApiHandler apiObj;
 
+    //string sceneName = "";
     DateTime sceneTime;
     double time_offset = 0.0;
     DateTime drawTime;
