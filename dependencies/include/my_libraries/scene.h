@@ -26,6 +26,7 @@ using namespace std;
 using namespace libsgp4;
 
 std::vector<PointInstance> createStars(int amount, float size_max, float radius);
+void save_scene_error(string& error);
 
 struct sceneData 
 {
@@ -36,6 +37,7 @@ struct sceneData
 };
 
 void to_json(json& j, const sceneData& sc);
+void from_json(json& j, const sceneData& sc);
 
 class Scene
 {
@@ -63,9 +65,10 @@ public:
     vector<shared_ptr<Satellite>> get_satellites();
     vector<shared_ptr<SatObserver>> get_observers();
     void render_scene(Camera& camera, ImGuiIO& io);
-    void save_scene(string name);
+    bool save_scene(string name);
     void clear_scene();
     void load_scene();
+    vector<string> get_saved_scenes(); //returns a a vector containing the names of all saved scenes
     bool get_imgui_focus_status();
     void imgui(ImGuiIO& io);
     vector<satelliteData> get_sat_data();

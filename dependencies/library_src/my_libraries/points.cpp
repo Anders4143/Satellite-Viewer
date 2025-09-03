@@ -158,6 +158,15 @@ orbital_elements(data)
 {
 }
 
+Satellite::Satellite(satelliteData data) :
+sat_tle(Tle(data.name, data.tleLine1, data.tleLine2)),
+sgp4(SGP4(sat_tle)), 
+sat_instance({glm::vec3(0.0), sat_size}),
+sat_point(sat_instance, satColor),
+orbit(orbit_dummy_points(), satColor),
+orbital_elements(sat_tle)
+{
+}
 void Satellite::Draw(Camera& myCamera, DateTime time, bool show_orbits)
 {
     //updates sat instance to draw with the time provided
@@ -212,8 +221,6 @@ std::vector<glm::vec3> Satellite::update_orbit(DateTime time)
     std::vector<glm::vec3> points;
     double period = orbital_elements.Period();
     double timeStep = period/(double)numPointsOrbit;
-    //DateTime now = time;
-    //DateTime one_orbit = now.AddMinutes(period);
     double i = 0.0;
     while(i < period)
     {
@@ -223,16 +230,6 @@ std::vector<glm::vec3> Satellite::update_orbit(DateTime time)
         points.push_back(eci2opengl(glm::vec3(sgp4Pos.x, sgp4Pos.y, sgp4Pos.z)));
         i += timeStep;
     }
-    //while(now < one_orbit)
-    //{
-    //    Eci eci = sgp4.FindPosition(now);
-    //    Vector sgp4_position = eci.Position();
-    //    points.push_back(eci2opengl(glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z)));
-    //    now = now.AddMinutes(1.0);
-    //}
-    //Eci eci = sgp4.FindPosition(one_orbit);
-    //Vector sgp4_position = eci.Position();
-    //points.push_back(eci2opengl(glm::vec3(sgp4_position.x, sgp4_position.y, sgp4_position.z)));
     return points;
 }
 
@@ -355,6 +352,13 @@ void to_json(json& j, const observerData& o)
     };
 }
 
+void from_json(const json& j, observerData& o)
+{
+    j.at("obsvNmae").get_to(o.name);
+    j.at("latitude").get_to(o.latitude);
+    j.at("longitude").get_to(o.longitude);
+}
+
 void to_json(json& j, const satelliteData& s)
 {
     j = json{
@@ -362,4 +366,11 @@ void to_json(json& j, const satelliteData& s)
         {"tleLine1", s.tleLine1},
         {"tleLine2", s.tleLine2}
     };
+}
+
+void from_json(const json&j, satelliteData& s)
+{
+    j.at("satName").get_to(s.name);
+    j.at("tleLine1").get_to(s.tleLine1);
+    j.at("tleLine2").get_to(s.tleLine2);
 }
