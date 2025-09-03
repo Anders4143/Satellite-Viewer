@@ -532,6 +532,7 @@ void Scene::imgui(ImGuiIO& io)
             vector<sceneData> scenes = json_scenes.get<vector<sceneData>>();
             for(auto& scene : scenes)
             {
+                ImGui::PushID(scene.name.c_str());
                 if(ImGui::CollapsingHeader(scene.name.c_str()))
                 {
                     int num_sats = scene.sData.size();
@@ -539,9 +540,24 @@ void Scene::imgui(ImGuiIO& io)
                     DateTime this_time(scene.dateTicks);
 
                     ImGui::Text("\t%s", this_time.ToString().c_str());
-                    ImGui::Text("\t%d satellites", num_sats);
-                    ImGui::Text("\t%d observers", num_obsv);
+                    if(ImGui::TreeNode((std::to_string(num_sats) + " Satellites").c_str()))
+                    {
+                        for(auto& sat : scene.sData)
+                        {
+                            ImGui::Text("\t%s",sat.name.c_str());
+                        }
+                        ImGui::TreePop();
+                    }
 
+                    if(ImGui::TreeNode((std::to_string(num_obsv) + " Observers").c_str()))
+                    {
+                        for(auto& obsv : scene.oData)
+                        {
+                            ImGui::Text("\t%s",obsv.name.c_str());
+                        }
+                        ImGui::TreePop();
+                    }
+                    
                     ImGui::SetCursorPosX(15.0);
                     if(ImGui::Button("Load"))
                     {
@@ -549,6 +565,7 @@ void Scene::imgui(ImGuiIO& io)
                         ImGui::CloseCurrentPopup();
                     }
                 }
+                ImGui::PopID();
             }
             ImGui::EndPopup();
         }
