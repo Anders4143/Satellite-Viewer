@@ -200,6 +200,11 @@ void Scene::render_scene(Camera& camera, ImGuiIO& io)
 
     imgui(io);
 
+    stars.Draw(camera);
+
+    earth.Draw(camera, drawTime);
+    sun.Draw(camera, drawTime);
+
     for(auto tle : newTleData)
     {
         add_satellite(tle);
@@ -214,11 +219,6 @@ void Scene::render_scene(Camera& camera, ImGuiIO& io)
     {
         obsv->Draw(camera, drawTime);
     }
-
-    stars.Draw(camera);
-
-    earth.Draw(camera, drawTime);
-    sun.Draw(camera, drawTime);
 
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
@@ -265,7 +265,7 @@ void Scene::imgui(ImGuiIO& io)
         drawTime = sceneTime.AddHours(time_offset);
         ImGui::Text("Date: %s", drawTime.ToString().c_str());
 
-        ImGui::Text("Days:");
+        ImGui::Text("Days");
         ImGui::SameLine();
         ImGui::PushID("Days-");
         if(ImGui::Button("-"))
@@ -283,7 +283,7 @@ void Scene::imgui(ImGuiIO& io)
         }
         ImGui::PopID();
         ImGui::SameLine();
-        ImGui::Text("Hours:");
+        ImGui::Text("Hours");
         ImGui::SameLine();
         ImGui::PushID("Hours-");
         if(ImGui::Button("-"))
@@ -486,8 +486,9 @@ void Scene::imgui(ImGuiIO& io)
             ImGui::EndPopup();
         }
 
+        bool saveWindowClose = true;
         ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5, 0.50));
-        if(ImGui::BeginPopupModal("Save Window", NULL, ImGuiWindowFlags_AlwaysAutoResize))
+        if(ImGui::BeginPopupModal("Save Window", &saveWindowClose, ImGuiWindowFlags_AlwaysAutoResize))
         {   
             static string error_msg = "";
             static char saveNameBuf[32] = "";
@@ -499,27 +500,22 @@ void Scene::imgui(ImGuiIO& io)
                     error_msg += "-Scene needs a name to be saved";
                     ImGui::OpenPopup("Save Scene Error");
                 }
-                else if(!save_scene(string(saveNameBuf)))
-                {
-                    saveNameBuf[0] = '\0';
-                    ImGui::OpenPopup("Save Scene Error");
-                    error_msg += "-Scene already saved with this name\n";
-                }
-                else
+                else if(save_scene(string(saveNameBuf)))
                 {
                     saveNameBuf[0] = '\0';
                     ImGui::CloseCurrentPopup();
+
                 }
+                else
+                {
+                    ImGui::OpenPopup("Save Scene Error");
+                    error_msg += "-Scene already saved with this name\n";
+                    saveNameBuf[0] = '\0';
+                }
+                //ImGui::CloseCurrentPopup();
             }
 
             save_scene_error(error_msg);
-
-            ImGui::SameLine();
-            if(ImGui::Button("Cancel"))
-            {
-                saveNameBuf[0] = '\0';
-                ImGui::CloseCurrentPopup();
-            }
             ImGui::EndPopup();
         }
 
