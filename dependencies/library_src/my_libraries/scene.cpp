@@ -189,16 +189,24 @@ void Scene::add_satellite(Tle tle)
 
 }
 
+void Scene::update_tles()
+{
+    for(auto& sat : satellites)
+    {
+        sat->update_tle_request();
+    }
+}
+
 void Scene::add_observer(double lat, double longt, std::string name)
 { 
     observers.emplace_back(new SatObserver(lat, longt, name));
 }
 
-void Scene::render_scene(Camera& camera, ImGuiIO& io)
+void Scene::render_scene(Camera& camera, ImGuiIO& io, float deltaTime)
 {
     vector<Tle> newTleData = apiObj.get_tle_data_queue();
 
-    imgui(io);
+    imgui(io, deltaTime);
 
     stars.Draw(camera);
 
@@ -229,10 +237,12 @@ bool Scene::get_imgui_focus_status()
     return imguiFocus;
 }
 
-void Scene::imgui(ImGuiIO& io)
+void Scene::imgui(ImGuiIO& io, float deltaTime)
 {
 
     imguiFocus = ImGui::IsAnyItemActive();
+    static string play_pause = "Play";
+    static int multiplier = 1;
 
     // Start the Dear ImGui frame
     ImGui_ImplOpenGL3_NewFrame();
@@ -245,6 +255,8 @@ void Scene::imgui(ImGuiIO& io)
         ImGui::Separator();
         if(ImGui::Button("Reset Scene"))
         {
+            multiplier = 1;
+            play_pause = "Play";
             clear_scene();
         }
         ImGui::SameLine();
@@ -259,8 +271,38 @@ void Scene::imgui(ImGuiIO& io)
         }
         ImGui::Separator();
 
+
+        if(ImGui::Button(play_pause.c_str()))
+        {
+            if(play_pause == "Play")
+            {
+                play_pause = "Pause";
+            }
+            else
+            {
+                play_pause = "Play";
+            }
+        }
+        ImGui::SameLine();
+        if(ImGui::Button((to_string(multiplier) + "x").c_str()))
+        {
+            multiplier *= 2;
+            if(multiplier > 128)
+            {
+                multiplier = 1;
+            }
+        }
+        //ImGui::SameLine();
         double high = 2.0;// 1 week = 168.0
         double low = 0.0;// 2 hrs is just enough to see one full orbit for most LEO sats
+        if(play_pause == "Pause")
+        {
+            time_offset += static_cast<double>(multiplier) * static_cast<double>(deltaTime)/3600.0;
+            if(time_offset > 2.0)
+            {
+                time_offset = 0.0;
+            }
+        }
         ImGui::SliderScalar("Time Slider(hrs)", ImGuiDataType_Double, &time_offset, &low, &high, "+%.5f hrs");
         drawTime = sceneTime.AddHours(time_offset);
         ImGui::Text("Date: %s", drawTime.ToString().c_str());
@@ -404,6 +446,11 @@ void Scene::imgui(ImGuiIO& io)
         ImGui::Separator();
 
         ImGui::Text("Satellites");
+        if(ImGui::Button("Update TLE's"))
+        {
+            update_tles();
+            cout << "updating tle" << endl;
+        }
         std::vector<int> sat_idxs_to_remove;
         for (int i = 0; i < satellites.size(); i++)
         {

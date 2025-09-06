@@ -169,6 +169,12 @@ orbital_elements(sat_tle)
 }
 void Satellite::Draw(Camera& myCamera, DateTime time, bool show_orbits)
 {
+    vector<Tle> new_tle = apiObj.get_tle_data_queue();
+    if(!new_tle.empty())
+    {
+        update_tle(new_tle[0]);
+        new_tle.clear();
+    }
     //updates sat instance to draw with the time provided
     Eci eci = get_eci_coord(time);
     Vector pos = eci.Position();
@@ -262,6 +268,25 @@ satelliteData Satellite::get_sat_data()
 {
     return {sat_tle.Name(), sat_tle.Line1(), sat_tle.Line2()};
 }
+
+std::string Satellite::get_norad()
+{
+    return std::to_string(sat_tle.NoradNumber());
+}
+
+void Satellite::update_tle_request()
+{
+    apiObj.norad_tle_request(get_norad());
+}
+
+void Satellite::update_tle(Tle newTle)
+{
+    sat_tle = Tle(newTle);
+    sgp4 = SGP4(sat_tle);
+    orbital_elements = OrbitalElements(sat_tle);
+}
+
+
 
 //--------------------------------------------------------------------------------
 //--------------------------------------------------------------------------------
