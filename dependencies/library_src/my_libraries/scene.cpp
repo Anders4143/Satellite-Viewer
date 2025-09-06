@@ -189,16 +189,29 @@ void Scene::add_satellite(Tle tle)
 
 }
 
+void Scene::update_tles()
+{
+    for(auto& sat : satellites)
+    {
+        sat->update_tle_request();
+    }
+}
+
 void Scene::add_observer(double lat, double longt, std::string name)
 { 
     observers.emplace_back(new SatObserver(lat, longt, name));
 }
 
-void Scene::render_scene(Camera& camera, ImGuiIO& io)
+void Scene::render_scene(Camera& camera, ImGuiIO& io, float deltaTime)
 {
     vector<Tle> newTleData = apiObj.get_tle_data_queue();
 
-    imgui(io);
+    imgui(io, deltaTime);
+
+    stars.Draw(camera);
+
+    earth.Draw(camera, drawTime);
+    sun.Draw(camera, drawTime);
 
     for(auto tle : newTleData)
     {
@@ -215,11 +228,6 @@ void Scene::render_scene(Camera& camera, ImGuiIO& io)
         obsv->Draw(camera, drawTime);
     }
 
-    stars.Draw(camera);
-
-    earth.Draw(camera, drawTime);
-    sun.Draw(camera, drawTime);
-
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 }
@@ -229,10 +237,12 @@ bool Scene::get_imgui_focus_status()
     return imguiFocus;
 }
 
-void Scene::imgui(ImGuiIO& io)
+void Scene::imgui(ImGuiIO& io, float deltaTime)
 {
 
     imguiFocus = ImGui::IsAnyItemActive();
+    static string play_pause = "Play";
+    static int multiplier = 1;
 
     // Start the Dear ImGui frame
     ImGui_ImplOpenGL3_NewFrame();
@@ -245,6 +255,8 @@ void Scene::imgui(ImGuiIO& io)
         ImGui::Separator();
         if(ImGui::Button("Reset Scene"))
         {
+            multiplier = 1;
+            play_pause = "Play";
             clear_scene();
         }
         ImGui::SameLine();
@@ -259,13 +271,43 @@ void Scene::imgui(ImGuiIO& io)
         }
         ImGui::Separator();
 
+
+        if(ImGui::Button(play_pause.c_str()))
+        {
+            if(play_pause == "Play")
+            {
+                play_pause = "Pause";
+            }
+            else
+            {
+                play_pause = "Play";
+            }
+        }
+        ImGui::SameLine();
+        if(ImGui::Button((to_string(multiplier) + "x").c_str()))
+        {
+            multiplier *= 2;
+            if(multiplier > 128)
+            {
+                multiplier = 1;
+            }
+        }
+        //ImGui::SameLine();
         double high = 2.0;// 1 week = 168.0
         double low = 0.0;// 2 hrs is just enough to see one full orbit for most LEO sats
+        if(play_pause == "Pause")
+        {
+            time_offset += static_cast<double>(multiplier) * static_cast<double>(deltaTime)/3600.0;
+            if(time_offset > 2.0)
+            {
+                time_offset = 0.0;
+            }
+        }
         ImGui::SliderScalar("Time Slider(hrs)", ImGuiDataType_Double, &time_offset, &low, &high, "+%.5f hrs");
         drawTime = sceneTime.AddHours(time_offset);
         ImGui::Text("Date: %s", drawTime.ToString().c_str());
 
-        ImGui::Text("Days:");
+        ImGui::Text("Days");
         ImGui::SameLine();
         ImGui::PushID("Days-");
         if(ImGui::Button("-"))
@@ -283,7 +325,7 @@ void Scene::imgui(ImGuiIO& io)
         }
         ImGui::PopID();
         ImGui::SameLine();
-        ImGui::Text("Hours:");
+        ImGui::Text("Hours");
         ImGui::SameLine();
         ImGui::PushID("Hours-");
         if(ImGui::Button("-"))
@@ -404,6 +446,11 @@ void Scene::imgui(ImGuiIO& io)
         ImGui::Separator();
 
         ImGui::Text("Satellites");
+        if(ImGui::Button("Update TLE's"))
+        {
+            update_tles();
+            cout << "updating tle" << endl;
+        }
         std::vector<int> sat_idxs_to_remove;
         for (int i = 0; i < satellites.size(); i++)
         {
@@ -486,8 +533,9 @@ void Scene::imgui(ImGuiIO& io)
             ImGui::EndPopup();
         }
 
+        bool saveWindowClose = true;
         ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5, 0.50));
-        if(ImGui::BeginPopupModal("Save Window", NULL, ImGuiWindowFlags_AlwaysAutoResize))
+        if(ImGui::BeginPopupModal("Save Window", &saveWindowClose, ImGuiWindowFlags_AlwaysAutoResize))
         {   
             static string error_msg = "";
             static char saveNameBuf[32] = "";
@@ -499,27 +547,22 @@ void Scene::imgui(ImGuiIO& io)
                     error_msg += "-Scene needs a name to be saved";
                     ImGui::OpenPopup("Save Scene Error");
                 }
-                else if(!save_scene(string(saveNameBuf)))
-                {
-                    saveNameBuf[0] = '\0';
-                    ImGui::OpenPopup("Save Scene Error");
-                    error_msg += "-Scene already saved with this name\n";
-                }
-                else
+                else if(save_scene(string(saveNameBuf)))
                 {
                     saveNameBuf[0] = '\0';
                     ImGui::CloseCurrentPopup();
+
                 }
+                else
+                {
+                    ImGui::OpenPopup("Save Scene Error");
+                    error_msg += "-Scene already saved with this name\n";
+                    saveNameBuf[0] = '\0';
+                }
+                //ImGui::CloseCurrentPopup();
             }
 
             save_scene_error(error_msg);
-
-            ImGui::SameLine();
-            if(ImGui::Button("Cancel"))
-            {
-                saveNameBuf[0] = '\0';
-                ImGui::CloseCurrentPopup();
-            }
             ImGui::EndPopup();
         }
 

@@ -91,7 +91,8 @@ FILES = src/main.cpp \
         dependencies/include/shader/shader.h \
         dependencies/library_src/my_libraries/*.cpp \
         dependencies/library_src/camera/camera.cpp \
-        dependencies/library_src/shader/shader.cpp
+        dependencies/library_src/shader/shader.cpp \
+        resources/shaders/*
 lines:
 	wc -l $(FILES)
 

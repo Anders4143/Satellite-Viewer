@@ -20,6 +20,8 @@
 #include <my_libraries/line.h>
 #include <my_libraries/Earth.h>
 
+#include <my_libraries/ApiHandler.h>
+
 #include <nlohmann/json.hpp>
 using json = nlohmann::json;
 
@@ -71,6 +73,7 @@ public:
     Points sat_point;
     Line orbit;
     OrbitalElements orbital_elements;
+    ApiHandler apiObj;
     
     Satellite(Tle data);
     Satellite(satelliteData data);
@@ -85,6 +88,9 @@ public:
     CoordGeodetic get_geodetic_coord(DateTime time);
     Eci get_eci_coord(DateTime time);
     satelliteData get_sat_data();
+    std::string get_norad();
+    void update_tle_request();
+    void update_tle(Tle newTle);
 
 private:
     //std::vector<glm::vec3> initialize_orbit(Tle data);

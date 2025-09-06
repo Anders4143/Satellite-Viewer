@@ -65,14 +65,15 @@ public:
     void add_observer(double lat, double longt, std::string name);
     vector<shared_ptr<Satellite>> get_satellites();
     vector<shared_ptr<SatObserver>> get_observers();
-    void render_scene(Camera& camera, ImGuiIO& io);
+    void render_scene(Camera& camera, ImGuiIO& io, float deltaTime);
     bool save_scene(string name);
     void clear_scene();
     void load_scene(sceneData scene);
     vector<string> get_saved_scenes(); //returns a a vector containing the names of all saved scenes
     bool get_imgui_focus_status();
-    void imgui(ImGuiIO& io);
+    void imgui(ImGuiIO& io, float deltaTime);
     vector<satelliteData> get_sat_data();
     vector<observerData> get_observer_data();
     json get_json_save_file();
+    void update_tles();
 };
