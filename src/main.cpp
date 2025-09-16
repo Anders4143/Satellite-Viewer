@@ -5,23 +5,8 @@
 //-------opengl libraries
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
-#include <Eigen/Core>
-#include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
-#include <stb_image/stb_image.h>
 //-------user defined libraries
-#include <my_libraries/mesh.h>
-#include <my_libraries/model.h>
-#include <my_libraries/circle.h>
-#include <my_libraries/triangle.h>
-#include <my_libraries/arrow.h>
-#include <my_libraries/sphere.h>
-#include <my_libraries/points.h>
-#include <my_libraries/TSqueue.h>
-#include <my_libraries/Earth.h>
 #include <my_libraries/scene.h>
-#include <shader/shader.h>
 #include <camera/camera.h>
 //-------std c libraries
 #include <iostream>
@@ -33,22 +18,6 @@
 #include <ctime>
 #include <thread>
 #include <mutex>
-//-------libsgp4 libraries 
-#include <libsgp4/SGP4.h>
-#include <libsgp4/Tle.h>
-#include <libsgp4/DateTime.h>
-#include <libsgp4/CoordTopocentric.h>
-#include <libsgp4/CoordGeodetic.h>
-#include <libsgp4/Observer.h>
-//-------curl libraries
-#include <curlpp/cURLpp.hpp>
-#include <curlpp/Easy.hpp>
-#include <curlpp/Options.hpp>
-#include <curlpp/Exception.hpp>
-//-------json library
-#include <nlohmann/json.hpp>
-//-------asssimp
-//#include <assimp/Importer.hpp>
 
 
 
