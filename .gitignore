@@ -4,7 +4,10 @@ main
 imgui.ini
 .vscode
 build
+# Saved scenes: ignore everything in save_files/ but keep the (empty) folder
 save_files/*
+!save_files/.gitkeep
+
 # CMake / IDE build output
 out/
 .vs/

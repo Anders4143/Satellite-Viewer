@@ -102,7 +102,19 @@ Each entry gives the change, the files it touched, and why it was needed.
 - **README**: replaced the short "Building" section with a full "Setup" guide for Windows and macOS. It covers cloning with submodules, installing the tools (Build Tools + vcpkg via `winget` on Windows; Xcode CLT + Homebrew or vcpkg on macOS), creating `.env` from `.env.example`, the build command for each preset, running from the repo root, the in-app controls, and troubleshooting.
 - **README reorganized**: it now starts with the app description and screenshot, then Features, Setup, Using the app and Troubleshooting. The original project goals and learning resources moved to an "About this project" section at the end. It also notes that the app runs on Windows and macOS.
 
+### 2026-12-08 — `save_files/` folder kept in the repo
+
+#### Fixed
+- **Saving scenes on a fresh clone** (Windows and macOS). `save_files/` was fully gitignored, so it never existed after cloning, and `Scene::save_scene` failed silently when it couldn't open `save_files/scene_saves.json`.
+
+#### Added
+- **`save_files/.gitkeep`**: an empty placeholder so git keeps the folder.
+
+#### Changed
+- **`.gitignore`**: `save_files/*` still ignores everything in the folder, and `!save_files/.gitkeep` keeps the placeholder. Personal scene saves (`scene_saves.json`) stay out of git.
+- **README**: removed the manual `mkdir save_files` step.
+
 #### Known issues (still to fix)
 - The CMake build hasn't been checked on macOS yet.
-- Saving a scene on a fresh clone fails silently, because the `save_files/` folder isn't created (`notes/cross_platform_port.md` §3.6). The README tells you to create it by hand for now.
+- If `save_files/` is deleted, saving still fails without an error, because the code doesn't create the folder or check that the file opened (`notes/cross_platform_port.md` §3.6).
 - The app only finds `resources/`, `.env` and `save_files/` when it is run from the repo root (§3.5).

@@ -67,7 +67,7 @@ Run the app **from the repository root**. It loads `resources/`, `.env` and `sav
 ```
 Or build and run in one step: `cmake --build --preset <preset> --target run`.
 
-If `save_files/` doesn't exist yet, create it before saving a scene (`mkdir save_files`).
+Saved scenes are written to `save_files/scene_saves.json`. The folder is part of the repo, but your saves are gitignored.
 
 ## Using the app
 - **Camera:** `W`/`S` and `A`/`D` orbit around the Earth; `Space` / `Left Shift` zoom in / out.
