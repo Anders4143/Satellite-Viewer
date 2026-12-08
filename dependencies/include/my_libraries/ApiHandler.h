@@ -21,6 +21,8 @@
 #include <fstream>
 #include <sstream>
 #include <thread>
+#include <map>
+#include <string>
 
 using namespace std;
 using namespace libsgp4;
@@ -51,7 +53,9 @@ private:
     TSqueue<noradRequest> errorQueue;
     void cookie_setup();
     static bool is_session_active();
-    void load_dotenv(const std::string &fileName);
+    static std::map<std::string, std::string> load_dotenv(const std::string &fileName);
+    static std::string get_credential(const std::map<std::string, std::string> &dotenv,
+                                      const std::string &key, const std::string &legacyKey);
     json request(const std::string &url);
     void get_tle_from_request(const std::string &noradID);
 };

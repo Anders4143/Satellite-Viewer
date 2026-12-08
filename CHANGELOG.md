@@ -1,0 +1,102 @@
+# Changelog
+
+All changes made to get Satellite-Viewer building and running on both **Windows** and **macOS**.
+The full list of planned work is in [`notes/cross_platform_port.md`](notes/cross_platform_port.md).
+
+Each entry gives the change, the files it touched, and why it was needed.
+
+---
+
+## [Unreleased] — Windows / macOS port
+
+### 2026-12-08 — CMake build system
+
+#### Added
+- **`CMakeLists.txt`**: a cross-platform build that replaces the macOS-only `Makefile`.
+  - Builds the app as `SatelliteViewer` (`SatelliteViewer.exe` on Windows).
+  - Gets **GLFW**, **libcurl** and **curlpp** through `find_package`, so the same file works with vcpkg on Windows or macOS, or with Homebrew on macOS. curlpp falls back to `pkg-config`, because Homebrew ships no CMake config for it.
+  - Downloads **libsgp4** from source (github.com/dnwrnr/sgp4) with `FetchContent` and builds it as a static library. It is pinned to commit `147b1ae` (2024-12-03), the last upstream version whose headers match the ones the project used. Upstream has since moved to an incompatible v3.
+  - Builds **glad** and **Dear ImGui** (GLFW and OpenGL3 backends) as their own static libraries.
+  - Defines `_USE_MATH_DEFINES`, because MSVC only provides `M_PI` with it. `M_PI` is used in `circle.cpp`, `points.cpp`, `scene.cpp`, `sphere.cpp` and `triangle.cpp`.
+  - Defines `GL_SILENCE_DEPRECATION` on macOS to hide Apple's OpenGL deprecation warnings.
+  - Uses MSVC warning flags (`/W3 /utf-8 /permissive-`) on Windows and `-Wall -Wextra` elsewhere.
+  - Sets the Visual Studio debugger working directory to the repo root, and adds a `run` target that starts the app from the repo root. The app still opens `resources/`, `.env`, `cookies.txt` and `save_files/` relative to the current folder.
+  - Stops the build early with a clear message if the `imgui` git submodule hasn't been checked out.
+- **`CMakePresets.json`**: one-command build setups:
+  - `windows`: MSVC + Ninja + vcpkg (`x64-windows`)
+  - `mac`: Ninja + vcpkg
+  - `mac-brew`: Ninja + Homebrew libraries (`/opt/homebrew`, `/usr/local`)
+  - Build output goes to `build/<preset>/`.
+- **`vcpkg.json`**: vcpkg manifest listing `glfw3`, `curl` and `curlpp`, pinned to vcpkg baseline `94925a40`.
+- **README**: a "Building" section with Windows and macOS steps.
+- **`notes/cross_platform_port.md`**: the review of everything that needs to change for Windows and macOS support.
+- **`CHANGELOG.md`**: this file.
+
+#### Removed
+- **`dependencies/library/libglfw.3.4.dylib`**: a macOS-only binary that can't be used on Windows. GLFW now comes from vcpkg or Homebrew.
+- **`dependencies/include/GLFW/`**: vendored GLFW headers. They would have shadowed the headers of whichever GLFW version is installed, risking a mismatch.
+- **`dependencies/include/libsgp4/`**: vendored libsgp4 headers. These now come from the source CMake downloads, so headers and library always match.
+- **Assimp dependency**: `LearnGLModel.cpp` and `LearnGLMesh.cpp` are no longer compiled. They were never used by the app and were the only reason Assimp was required. The files themselves are still in the repo.
+
+#### Changed
+- **`.gitignore`**: added `out/`, `.vs/`, `CMakeUserPresets.json`, `*.exe`, `*.pdb` and `*.ilk` (Windows and IDE build output).
+
+#### Not yet changed
+- The **`Makefile`** is kept so the existing macOS build keeps working until the CMake build has been checked on a Mac. Remove it once that's done.
+
+### 2026-12-08 — Windows toolchain installed, first Windows build
+
+#### Development environment (this Windows PC, not part of the repo)
+- Installed **Visual Studio Build Tools 2026** (v18, "Desktop development with C++" workload) with `winget`. It provides MSVC 19.52, CMake and Ninja, under `C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools`.
+- Installed **vcpkg** in `C:\vcpkg` and set the user environment variable `VCPKG_ROOT=C:\vcpkg`.
+
+#### Changed
+- **`CMakeLists.txt`**: defines `NOMINMAX` on Windows. curl pulls in `<windows.h>`, whose `min`/`max` macros broke `std::min` in libsgp4's `DateTime.h` (error C2589).
+
+#### Verified
+- `cmake --preset windows` configures successfully, and vcpkg builds glfw3, curl, curlpp and zlib.
+- With `NOMINMAX` added, every source file compiles with MSVC except the two listed under Known issues.
+
+### 2026-12-08 — First successful Windows build
+
+#### Fixed
+- **`ApiHandler.cpp` (`load_dotenv`)**: `setenv` doesn't exist on Windows. It now calls `_putenv_s` under `#ifdef _WIN32` and keeps `setenv` on macOS/Linux.
+- **`mesh.cpp` (`Mesh::GenerateVAO`)**: replaced the variable-length arrays `float vertices[8*rows]` and `int indices[3*n_F]` with `std::vector<float>` / `std::vector<int>`. MSVC rejects VLAs (errors C3615 / C2131); they were only a Clang/GCC extension, and a large mesh could overflow the stack. The `glBufferData` sizes now come from `vector.size() * sizeof(T)`, because `sizeof` on a vector doesn't give the data size.
+
+#### Verified
+- `cmake --build --preset windows` compiles and links `build/windows/SatelliteViewer.exe` with MSVC 19.52, with no errors (some double→float conversion warnings remain). vcpkg copies `glfw3.dll`, `libcurl-d.dll`, `curlpp.dll` and `libzd.dll` next to the exe automatically.
+
+#### Known issues at the time
+- The app crashed at startup without a `.env` file. Fixed in the next entry.
+
+### 2026-12-08 — Space-Track credential loading (`.env`)
+
+#### Fixed
+- **Startup crash with no `.env`** (`ApiHandler.cpp`, `cookie_setup`). Building `std::string` from `std::getenv(...)` crashed when the variable wasn't set (`nullptr`), on both macOS and Windows. Missing credentials now print a clear message and skip the login. The app keeps running; satellite lookups just fail until a `.env` is added.
+- **Windows `USERNAME` clash.** Windows always sets the environment variable `USERNAME` to the Windows login name, so a missing or misnamed `.env` meant the app silently tried to log in to Space-Track as that user. Credentials are now read as follows:
+  1. `SPACETRACK_USERNAME` / `SPACETRACK_PASSWORD` from `.env` (new preferred names);
+  2. `USERNAME` / `PASSWORD` from `.env`, so the original macOS `.env` still works unchanged;
+  3. `SPACETRACK_USERNAME` / `SPACETRACK_PASSWORD` as real environment variables.
+
+  The bare `USERNAME`/`PASSWORD` names are never read from the process environment.
+- **CRLF `.env` files.** The parser only trimmed the start of each value, so a `.env` saved with Windows line endings sent a password ending in `\r`. Keys and values are now trimmed at both ends. Optional surrounding quotes (`KEY="value"`) are also accepted.
+
+#### Changed
+- **`ApiHandler::load_dotenv`** (`ApiHandler.h`/`.cpp`) now returns a `std::map<std::string, std::string>` instead of writing into the process environment. This removes the need for `setenv`/`_putenv_s` entirely, including the `#ifdef _WIN32` added in the previous entry. Added `ApiHandler::get_credential` for the lookup order above.
+
+#### Added
+- **`.env.example`**: a template showing the expected keys.
+
+#### Verified
+- Builds with MSVC. Ran `SatelliteViewer.exe` from the repo root on Windows for 15 s with no `.env`. It printed the missing-credentials message to stderr and kept running. No shader-compile or texture-load errors were printed, so every file in `resources/` loaded.
+
+### 2026-12-08 — Windows end-to-end check
+
+#### Verified
+- With the original macOS `.env` (legacy `USERNAME`/`PASSWORD` keys, password containing `_` and `!`), the app logged in to Space-Track on Windows. The response was `""` and the `chocolatechip` session cookie was saved to `cookies.txt`.
+- The user confirmed that the scene renders correctly and that adding a satellite by NORAD ID works on Windows.
+
+#### Known issues (still to fix)
+- The CMake build hasn't been checked on macOS yet.
+- Saving a scene on a fresh clone fails silently, because the `save_files/` folder isn't created (`notes/cross_platform_port.md` §3.6).
+- The app only finds `resources/`, `.env` and `save_files/` when it is run from the repo root (§3.5).

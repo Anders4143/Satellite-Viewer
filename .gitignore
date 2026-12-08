@@ -5,3 +5,10 @@ imgui.ini
 .vscode
 build
 save_files/*
+# CMake / IDE build output
+out/
+.vs/
+CMakeUserPresets.json
+*.exe
+*.pdb
+*.ilk

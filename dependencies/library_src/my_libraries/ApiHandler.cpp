@@ -86,11 +86,19 @@ void ApiHandler::cookie_setup()
     {
         return;
     }
-    load_dotenv(".env");
+    const std::map<std::string, std::string> dotenv = load_dotenv(".env");
 
     const std::string loginUrl = "https://www.space-track.org/ajaxauth/login";
-    const std::string username = std::getenv("USERNAME");
-    const std::string password = std::getenv("PASSWORD");
+    const std::string username = get_credential(dotenv, "SPACETRACK_USERNAME", "USERNAME");
+    const std::string password = get_credential(dotenv, "SPACETRACK_PASSWORD", "PASSWORD");
+
+    if (username.empty() || password.empty())
+    {
+        std::cerr << "Space-Track credentials not found. Create a .env file in the folder the app "
+                     "is run from containing SPACETRACK_USERNAME=... and SPACETRACK_PASSWORD=... "
+                     "(see .env.example). Satellite lookups will fail until then." << std::endl;
+        return;
+    }
 
     const std::string postFields = "identity=" + username + "&password=" + password;
     try
@@ -173,28 +181,63 @@ bool ApiHandler::is_session_active()
     return false; // No chocolatechip cookie found
 }
 
-void ApiHandler::load_dotenv(const std::string &fileName)
+// Trims whitespace from both ends. This also removes the '\r' left at the end
+// of each line when the .env file has Windows (CRLF) line endings.
+static std::string trim(const std::string &s)
 {
+    const char *ws = " \t\r\n";
+    const size_t start = s.find_first_not_of(ws);
+    if (start == std::string::npos) return "";
+    const size_t end = s.find_last_not_of(ws);
+    return s.substr(start, end - start + 1);
+}
+
+// Reads KEY=VALUE lines into a map. Values are NOT put into the process
+// environment: that needed setenv (POSIX only), and on Windows it would mix
+// with built-in variables such as USERNAME.
+std::map<std::string, std::string> ApiHandler::load_dotenv(const std::string &fileName)
+{
+    std::map<std::string, std::string> values;
     std::ifstream envFile(fileName);
     if (!envFile.is_open()) {
         std::cerr << "Could not open " << fileName << std::endl;
-        return;
+        return values;
     }
 
     std::string line;
     while (std::getline(envFile, line)) {
+        line = trim(line);
         // Ignore comments and empty lines
         if (line.empty() || line[0] == '#') continue;
 
-        std::istringstream lineStream(line);
-        std::string key, value;
+        const size_t eq = line.find('=');
+        if (eq == std::string::npos) continue;
 
-        if (std::getline(lineStream, key, '=') && std::getline(lineStream, value)) {
-            // Trim whitespace (optional, can add more robust trimming if needed)
-            while (!key.empty() && isspace(key.back())) key.pop_back();
-            while (!value.empty() && isspace(value.front())) value.erase(value.begin());
+        std::string key = trim(line.substr(0, eq));
+        std::string value = trim(line.substr(eq + 1));
 
-            setenv(key.c_str(), value.c_str(), 1);  // POSIX: Linux/macOS
-        }
+        // Allow optional surrounding quotes: KEY="value" or KEY='value'
+        if (value.size() >= 2 && (value.front() == '"' || value.front() == '\'') && value.back() == value.front())
+            value = value.substr(1, value.size() - 2);
+
+        if (!key.empty()) values[key] = value;
     }
+    return values;
+}
+
+// Looks up a credential: first `key` in .env, then the older `legacyKey` in .env
+// (the original macOS .env used USERNAME/PASSWORD), then `key` as a real
+// environment variable. The legacy names are never read from the environment,
+// because Windows always sets USERNAME to the Windows login name.
+std::string ApiHandler::get_credential(const std::map<std::string, std::string> &dotenv,
+                                       const std::string &key, const std::string &legacyKey)
+{
+    auto it = dotenv.find(key);
+    if (it != dotenv.end() && !it->second.empty()) return it->second;
+
+    it = dotenv.find(legacyKey);
+    if (it != dotenv.end() && !it->second.empty()) return it->second;
+
+    if (const char *fromEnv = std::getenv(key.c_str())) return fromEnv;
+    return "";
 }
