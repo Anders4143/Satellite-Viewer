@@ -100,6 +100,7 @@ Each entry gives the change, the files it touched, and why it was needed.
 
 #### Changed
 - **README**: replaced the short "Building" section with a full "Setup" guide for Windows and macOS. It covers cloning with submodules, installing the tools (Build Tools + vcpkg via `winget` on Windows; Xcode CLT + Homebrew or vcpkg on macOS), creating `.env` from `.env.example`, the build command for each preset, running from the repo root, the in-app controls, and troubleshooting.
+- **README reorganized**: it now starts with the app description and screenshot, then Features, Setup, Using the app and Troubleshooting. The original project goals and learning resources moved to an "About this project" section at the end. It also notes that the app runs on Windows and macOS.
 
 #### Known issues (still to fix)
 - The CMake build hasn't been checked on macOS yet.

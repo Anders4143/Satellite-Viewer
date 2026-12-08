@@ -1,14 +1,17 @@
-# First steps into learning OpenGL
-### Project goals
-- Learn OpenGL with GLFW, glad and glm libraries.
-- Enhance C/C++ skills.
-- Enhance object oriented programing skills.
+# Satellite Viewer
+A 3D satellite viewer built with C++ and OpenGL. It shows satellites orbiting the Earth in real time and predicts their future positions from TLE data using the SGP4 propagation model.
 
-### Learning resources
-- Following the guide by Joey de Vries (https://learnopengl.com/About).
+<img width="1792" height="1120" alt="Satellite Viewer screenshot" src="https://github.com/user-attachments/assets/3dd7752a-dafd-4c8e-8da4-bbe2923d23d0" />
 
-# Setup
-The app builds on **Windows** and **macOS** with CMake. External libraries (GLFW, libcurl and curlpp) come from [vcpkg](https://vcpkg.io), or from Homebrew on macOS. libsgp4 is downloaded and built automatically. Everything else is included in `dependencies/`.
+## Features
+- Display satellites orbiting the Earth in real time, and predict their future orbital positions using TLE data with the SGP4 propagation model.
+- Add multiple satellites by NORAD ID.
+- Add multiple observers by longitude and latitude. Each observer displays viewing angles to the visible satellites in the scene.
+- Save and load different scenes of satellites and observers.
+- Runs on **Windows** and **macOS**.
+
+## Setup
+The app builds with CMake. External libraries (GLFW, libcurl and curlpp) come from [vcpkg](https://vcpkg.io), or from Homebrew on macOS. libsgp4 is downloaded and built automatically. Everything else is included in `dependencies/`.
 
 ### 1. Get the code
 Dear ImGui is a git submodule, so clone with `--recursive`:
@@ -66,26 +69,30 @@ Or build and run in one step: `cmake --build --preset <preset> --target run`.
 
 If `save_files/` doesn't exist yet, create it before saving a scene (`mkdir save_files`).
 
-### Using the app
+## Using the app
 - **Camera:** `W`/`S` and `A`/`D` orbit around the Earth; `Space` / `Left Shift` zoom in / out.
 - **Window:** `F` toggles fullscreen; `Esc` quits.
 - **Satellite Manager panel:**
   - Add a satellite by its NORAD ID (e.g. `25544` for the ISS) and toggle orbit lines.
-  - Add an observer by name, latitude and longitude. Each observer shows its view angles to visible satellites.
+  - Add an observer by name, latitude and longitude.
   - Use play/pause, the speed multiplier and the time slider to move the simulation through time.
   - Use "Update TLE's" to refresh the satellite data.
   - Save, load or reset scenes.
 
-### Troubleshooting
+## Troubleshooting
 - **"Dear ImGui submodule is missing"**: run `git submodule update --init --recursive`.
 - **CMake can't find vcpkg / `VCPKG_ROOT`**: set the environment variable and open a new terminal.
 - **`Could not open .env` / credentials not found**: make sure `.env` is in the repository root and the app is started from there.
 - **Black screen or missing Earth texture**: the app wasn't started from the repository root.
 - **Login fails with correct credentials**: delete `cookies.txt` (a stale session) and try again.
 
-# The Application
-- Satellite viewer to display satellites orbiting earth in real time and predict future orbital positions using TLE data with the SGP4 propogation model.
-- Allows for user to add multiple satellites via Noard ID.
-- User can add multiple observers by their longitude and lattitude. Each observer displays viewing angles to visible satellites in the scene.
-- User can save and load different scenes of satellites and observers.
-<img width="1792" height="1120" alt="Screenshot 2025-12-12 at 1 43 55 PM" src="https://github.com/user-attachments/assets/3dd7752a-dafd-4c8e-8da4-bbe2923d23d0" />
+## About this project
+This project started as my first steps into learning OpenGL.
+
+### Project goals
+- Learn OpenGL with the GLFW, glad and glm libraries.
+- Enhance C/C++ skills.
+- Enhance object-oriented programming skills.
+
+### Learning resources
+- Following the guide by Joey de Vries (https://learnopengl.com/About).
