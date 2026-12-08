@@ -96,7 +96,12 @@ Each entry gives the change, the files it touched, and why it was needed.
 - With the original macOS `.env` (legacy `USERNAME`/`PASSWORD` keys, password containing `_` and `!`), the app logged in to Space-Track on Windows. The response was `""` and the `chocolatechip` session cookie was saved to `cookies.txt`.
 - The user confirmed that the scene renders correctly and that adding a satellite by NORAD ID works on Windows.
 
+### 2026-12-08 — Setup instructions
+
+#### Changed
+- **README**: replaced the short "Building" section with a full "Setup" guide for Windows and macOS. It covers cloning with submodules, installing the tools (Build Tools + vcpkg via `winget` on Windows; Xcode CLT + Homebrew or vcpkg on macOS), creating `.env` from `.env.example`, the build command for each preset, running from the repo root, the in-app controls, and troubleshooting.
+
 #### Known issues (still to fix)
 - The CMake build hasn't been checked on macOS yet.
-- Saving a scene on a fresh clone fails silently, because the `save_files/` folder isn't created (`notes/cross_platform_port.md` §3.6).
+- Saving a scene on a fresh clone fails silently, because the `save_files/` folder isn't created (`notes/cross_platform_port.md` §3.6). The README tells you to create it by hand for now.
 - The app only finds `resources/`, `.env` and `save_files/` when it is run from the repo root (§3.5).

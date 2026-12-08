@@ -7,28 +7,81 @@
 ### Learning resources
 - Following the guide by Joey de Vries (https://learnopengl.com/About).
 
-# Building
-The project uses CMake. External libraries (GLFW, libcurl, curlpp) come from [vcpkg](https://vcpkg.io); libsgp4 is downloaded and built automatically; everything else is in `dependencies/`.
+# Setup
+The app builds on **Windows** and **macOS** with CMake. External libraries (GLFW, libcurl and curlpp) come from [vcpkg](https://vcpkg.io), or from Homebrew on macOS. libsgp4 is downloaded and built automatically. Everything else is included in `dependencies/`.
 
+### 1. Get the code
+Dear ImGui is a git submodule, so clone with `--recursive`:
 ```sh
-git clone --recursive <repo-url>       # or: git submodule update --init --recursive
+git clone --recursive https://github.com/Anders4143/Satellite-Viewer.git
+cd Satellite-Viewer
 ```
+If you already cloned without it, run `git submodule update --init --recursive`.
 
-**Windows** (Visual Studio 2022+ with the "Desktop development with C++" workload, plus vcpkg with `VCPKG_ROOT` set). From a *Developer PowerShell*:
-```sh
-cmake --preset windows
-cmake --build --preset windows
-```
+### 2. Install the tools (one time)
 
-**macOS** (Xcode command line tools, CMake and Ninja; libraries from vcpkg or Homebrew):
+**Windows**
+1. Install [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/) (or Visual Studio Community) with the **"Desktop development with C++"** workload. This includes the MSVC compiler, CMake and Ninja.
+   ```powershell
+   winget install Microsoft.VisualStudio.BuildTools --override "--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+   ```
+2. Install vcpkg and set `VCPKG_ROOT`:
+   ```powershell
+   git clone https://github.com/microsoft/vcpkg C:\vcpkg
+   C:\vcpkg\bootstrap-vcpkg.bat
+   [Environment]::SetEnvironmentVariable('VCPKG_ROOT', 'C:\vcpkg', 'User')   # then open a new terminal
+   ```
+
+**macOS** (Homebrew)
 ```sh
-cmake --preset mac && cmake --build --preset mac              # vcpkg (VCPKG_ROOT set)
-# or, with Homebrew:
+xcode-select --install                          # Apple compiler, if not already installed
 brew install cmake ninja glfw curlpp pkg-config
-cmake --preset mac-brew && cmake --build --preset mac-brew
 ```
+To use vcpkg instead of Homebrew libraries, install vcpkg the same way as on Windows (`./bootstrap-vcpkg.sh`), set `VCPKG_ROOT`, and use the `mac` preset below.
 
-Run the app **from the repository root** (it loads `resources/`, `.env` and `save_files/` from the current directory), e.g. `cmake --build --preset windows --target run`.
+### 3. Add your Space-Track login
+Satellite data (TLEs) is downloaded from [Space-Track.org](https://www.space-track.org), which needs a free account. Copy `.env.example` to `.env` in the repository root and fill in your login:
+```
+SPACETRACK_USERNAME=your-email@example.com
+SPACETRACK_PASSWORD=your-password
+```
+`.env` is gitignored, so your credentials are never committed. Older `.env` files that use `USERNAME=` / `PASSWORD=` still work. Without a `.env`, the app still starts, but adding satellites will fail.
+
+### 4. Build
+| Platform | Command |
+|---|---|
+| Windows | `cmake --preset windows` then `cmake --build --preset windows` |
+| macOS (Homebrew) | `cmake --preset mac-brew` then `cmake --build --preset mac-brew` |
+| macOS (vcpkg) | `cmake --preset mac` then `cmake --build --preset mac` |
+
+On Windows, run these from **Developer PowerShell for VS** (Start menu), or from Visual Studio / VS Code with the CMake Tools extension, so the compiler is on the PATH. The first build takes several minutes while vcpkg compiles the libraries; later builds are fast. Output goes to `build/<preset>/`.
+
+### 5. Run
+Run the app **from the repository root**. It loads `resources/`, `.env` and `save_files/` from the current folder.
+```sh
+.\build\windows\SatelliteViewer.exe        # Windows
+./build/mac-brew/SatelliteViewer           # macOS
+```
+Or build and run in one step: `cmake --build --preset <preset> --target run`.
+
+If `save_files/` doesn't exist yet, create it before saving a scene (`mkdir save_files`).
+
+### Using the app
+- **Camera:** `W`/`S` and `A`/`D` orbit around the Earth; `Space` / `Left Shift` zoom in / out.
+- **Window:** `F` toggles fullscreen; `Esc` quits.
+- **Satellite Manager panel:**
+  - Add a satellite by its NORAD ID (e.g. `25544` for the ISS) and toggle orbit lines.
+  - Add an observer by name, latitude and longitude. Each observer shows its view angles to visible satellites.
+  - Use play/pause, the speed multiplier and the time slider to move the simulation through time.
+  - Use "Update TLE's" to refresh the satellite data.
+  - Save, load or reset scenes.
+
+### Troubleshooting
+- **"Dear ImGui submodule is missing"**: run `git submodule update --init --recursive`.
+- **CMake can't find vcpkg / `VCPKG_ROOT`**: set the environment variable and open a new terminal.
+- **`Could not open .env` / credentials not found**: make sure `.env` is in the repository root and the app is started from there.
+- **Black screen or missing Earth texture**: the app wasn't started from the repository root.
+- **Login fails with correct credentials**: delete `cookies.txt` (a stale session) and try again.
 
 # The Application
 - Satellite viewer to display satellites orbiting earth in real time and predict future orbital positions using TLE data with the SGP4 propogation model.
