@@ -114,7 +114,19 @@ Each entry gives the change, the files it touched, and why it was needed.
 - **`.gitignore`**: `save_files/*` still ignores everything in the folder, and `!save_files/.gitkeep` keeps the placeholder. Personal scene saves (`scene_saves.json`) stay out of git.
 - **README**: removed the manual `mkdir save_files` step.
 
+### 2026-12-08 — Saving scenes reports errors and recreates `save_files/`
+
+#### Fixed
+- **`Scene::save_scene`** (`scene.cpp`): creates `save_files/` with `std::filesystem::create_directories` if it's missing, and checks that `scene_saves.json` actually opened and was written. Before, `ofstream` failed silently and the user believed the scene was saved.
+- **Scene no longer lost on a failed save.** `clear_scene()` used to run whether or not the write succeeded; it now only runs after a successful save.
+- **Accurate error message in the UI.** The "Save Scene Error" popup always said "Scene already saved with this name" whenever `save_scene` returned false. It now shows the real reason: a duplicate name, the folder couldn't be created, or the file couldn't be opened or written.
+
+#### Changed
+- **`Scene::save_scene(string name)` → `save_scene(string name, string& error)`** (`scene.h`/`scene.cpp`). The new `error` output carries the failure message to the save popup in `Scene::imgui`. Added `#include <filesystem>` to `scene.h`.
+
+#### Verified
+- Builds with MSVC on Windows. Saving through the UI still needs a manual check.
+
 #### Known issues (still to fix)
 - The CMake build hasn't been checked on macOS yet.
-- If `save_files/` is deleted, saving still fails without an error, because the code doesn't create the folder or check that the file opened (`notes/cross_platform_port.md` §3.6).
 - The app only finds `resources/`, `.env` and `save_files/` when it is run from the repo root (§3.5).

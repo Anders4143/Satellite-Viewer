@@ -18,6 +18,7 @@
 
 #include <iostream>
 #include <fstream>
+#include <filesystem>
 
 #include <nlohmann/json.hpp>
 
@@ -66,7 +67,7 @@ public:
     vector<shared_ptr<Satellite>> get_satellites();
     vector<shared_ptr<SatObserver>> get_observers();
     void render_scene(Camera& camera, ImGuiIO& io, float deltaTime);
-    bool save_scene(string name);
+    bool save_scene(string name, string& error);
     void clear_scene();
     void load_scene(sceneData scene);
     vector<string> get_saved_scenes(); //returns a a vector containing the names of all saved scenes

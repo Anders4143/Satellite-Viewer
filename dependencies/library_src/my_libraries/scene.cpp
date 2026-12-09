@@ -111,9 +111,12 @@ json Scene::get_json_save_file()
     return Scenes;
 }
 
-bool Scene::save_scene(string name)
+// Saves the current scene under `name`. On failure returns false and sets
+// `error` to a message for the UI (duplicate name, or the file can't be written).
+bool Scene::save_scene(string name, string& error)
 {
-    const string fileName = "save_files/scene_saves.json";
+    const std::filesystem::path saveDir = "save_files";
+    const std::filesystem::path fileName = saveDir / "scene_saves.json";
     sceneData sceneState = {name, sceneTime.Ticks(), get_observer_data(), get_sat_data()};
     json Scenes;
     ifstream inSaveFile(fileName);
@@ -135,15 +138,40 @@ bool Scene::save_scene(string name)
         if(name == i["sceneName"])
         {
             cout << "duplicate name" << endl;
+            error = "-Scene already saved with this name\n";
             return false;
         }
     }
 
-    Scenes.push_back(sceneState); 
+    Scenes.push_back(sceneState);
+
+    // Create save_files/ if it's missing (e.g. it was deleted).
+    std::error_code ec;
+    std::filesystem::create_directories(saveDir, ec);
+    if(ec)
+    {
+        error = "-Could not create the save_files folder: " + ec.message() + "\n";
+        std::cerr << error;
+        return false;
+    }
 
     ofstream outSaveFile(fileName);
+    if(!outSaveFile.is_open())
+    {
+        error = "-Could not open " + fileName.string() + " for writing\n";
+        std::cerr << error;
+        return false;
+    }
     outSaveFile << Scenes.dump(4);
+    outSaveFile.close();
+    if(outSaveFile.fail())
+    {
+        error = "-Failed to write " + fileName.string() + "\n";
+        std::cerr << error;
+        return false;
+    }
 
+    // Only clear the scene once it has actually been saved.
     clear_scene();
 
     return true;
@@ -547,17 +575,20 @@ void Scene::imgui(ImGuiIO& io, float deltaTime)
                     error_msg += "-Scene needs a name to be saved";
                     ImGui::OpenPopup("Save Scene Error");
                 }
-                else if(save_scene(string(saveNameBuf)))
-                {
-                    saveNameBuf[0] = '\0';
-                    ImGui::CloseCurrentPopup();
-
-                }
                 else
                 {
-                    ImGui::OpenPopup("Save Scene Error");
-                    error_msg += "-Scene already saved with this name\n";
-                    saveNameBuf[0] = '\0';
+                    string save_error;
+                    if(save_scene(string(saveNameBuf), save_error))
+                    {
+                        saveNameBuf[0] = '\0';
+                        ImGui::CloseCurrentPopup();
+                    }
+                    else
+                    {
+                        ImGui::OpenPopup("Save Scene Error");
+                        error_msg += save_error;
+                        saveNameBuf[0] = '\0';
+                    }
                 }
                 //ImGui::CloseCurrentPopup();
             }
