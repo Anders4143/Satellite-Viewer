@@ -9,6 +9,7 @@
 #include <nlohmann/json.hpp>
 
 #include <my_libraries/TSqueue.h>
+#include <my_libraries/omm.h>
 
 #include <libsgp4/SGP4.h>
 #include <libsgp4/Tle.h>
@@ -43,13 +44,13 @@ class ApiHandler
 {
 public:
     ApiHandler();
-    vector<Tle> get_tle_data_queue();
+    vector<OmmRecord> get_omm_data_queue();
     vector<noradRequest> get_error_queue();
 
-    void norad_tle_request(const std::string &noradID);
+    void norad_omm_request(const std::string &noradID);
 
 private:
-    TSqueue<Tle> dataQueue;
+    TSqueue<OmmRecord> dataQueue;
     TSqueue<noradRequest> errorQueue;
     void cookie_setup();
     static bool is_session_active();
@@ -57,5 +58,5 @@ private:
     static std::string get_credential(const std::map<std::string, std::string> &dotenv,
                                       const std::string &key, const std::string &legacyKey);
     json request(const std::string &url);
-    void get_tle_from_request(const std::string &noradID);
+    void get_omm_from_request(const std::string &noradID);
 };

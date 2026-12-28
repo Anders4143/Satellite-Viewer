@@ -6,12 +6,12 @@ ApiHandler::ApiHandler()
     cookie_setup();
 }
 
-vector<Tle> ApiHandler::get_tle_data_queue()
+vector<OmmRecord> ApiHandler::get_omm_data_queue()
 {
-    vector<Tle> returnVec;
+    vector<OmmRecord> returnVec;
     while(!dataQueue.empty())
     {
-        Tle data = dataQueue.pop();
+        OmmRecord data = dataQueue.pop();
         returnVec.push_back(data);
     }
     return returnVec;
@@ -28,20 +28,32 @@ vector<noradRequest> ApiHandler::get_error_queue()
     return returnVec;
 }
 
-void ApiHandler::norad_tle_request(const std::string &noradID)
+void ApiHandler::norad_omm_request(const std::string &noradID)
 {
-    thread t1(&ApiHandler::get_tle_from_request, this, noradID);
+    thread t1(&ApiHandler::get_omm_from_request, this, noradID);
     t1.detach();
 }
 
-void ApiHandler::get_tle_from_request(const std::string &noradID)
+void ApiHandler::get_omm_from_request(const std::string &noradID)
 {
-    const std::string requestUrl = "https://www.space-track.org/basicspacedata/query/class/gp/NORAD_CAT_ID/" + noradID + "/";
+    // The gp class returns the newest element set as OMM keywords
+    // (MEAN_MOTION, ECCENTRICITY, ...). Read those, not the TLE_LINE fields,
+    // which can't hold catalog numbers above 99999.
+    const std::string requestUrl = "https://www.space-track.org/basicspacedata/query/class/gp/NORAD_CAT_ID/" + noradID + "/format/json/";
     try
     {
         json response = request(requestUrl);
-        Tle tle(response[0]["TLE_LINE0"],response[0]["TLE_LINE1"],response[0]["TLE_LINE2"]);
-        dataQueue.push(tle);        
+        if(!response.is_array() || response.empty())
+        {
+            throw std::runtime_error("no element set returned for NORAD ID " + noradID);
+        }
+        OmmRecord omm = response[0].get<OmmRecord>();
+        dataQueue.push(omm);
+    }
+    catch(const std::exception& e)
+    {
+        std::cerr << "Satellite request for " << noradID << " failed: " << e.what() << "\n";
+        errorQueue.push({noradID, false});
     }
     catch(...)
     {

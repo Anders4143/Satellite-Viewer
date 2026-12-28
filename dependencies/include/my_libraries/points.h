@@ -54,28 +54,23 @@ public:
     void updateInstanceVBO(std::vector<PointInstance> instances);
 };
 
-struct satelliteData
-{
-    std::string name;
-    std::string tleLine1;
-    std::string tleLine2;
-};
-
-void to_json(json& j, const satelliteData& s);
-void from_json(const json&j, satelliteData& s);
+// satelliteData (the scene-save form of a satellite) and OmmRecord live in
+// my_libraries/omm.h, which ApiHandler.h includes.
 
 class Satellite
 {
 public:
-    Tle sat_tle;
+    // Order matters: members are built in this order, and sgp4 is built
+    // from orbital_elements, which is built from sat_omm.
+    OmmRecord sat_omm;
+    OrbitalElements orbital_elements;
     SGP4 sgp4;
     PointInstance sat_instance;
     Points sat_point;
     Line orbit;
-    OrbitalElements orbital_elements;
     ApiHandler apiObj;
-    
-    Satellite(Tle data);
+
+    Satellite(const OmmRecord& data);
     Satellite(satelliteData data);
 
     static void ECItoECEF(glm::vec3 eci, double jd, glm::vec3 &ecef);
@@ -88,9 +83,10 @@ public:
     CoordGeodetic get_geodetic_coord(DateTime time);
     Eci get_eci_coord(DateTime time);
     satelliteData get_sat_data();
+    std::string get_name() const;
     std::string get_norad();
-    void update_tle_request();
-    void update_tle(Tle newTle);
+    void request_omm_update();
+    void update_omm(const OmmRecord& newOmm);
 
 private:
     //std::vector<glm::vec3> initialize_orbit(Tle data);

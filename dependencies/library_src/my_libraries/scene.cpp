@@ -267,11 +267,11 @@ void Scene::load_scene(sceneData scene)
     return;
 }
 
-void Scene::add_satellite(Tle tle)
+void Scene::add_satellite(const OmmRecord& omm)
 {
     try
     {
-        satellites.emplace_back(new Satellite(tle));
+        satellites.emplace_back(new Satellite(omm));
         auto sat = satellites[satellites.size() - 1];
         try
         {
@@ -280,7 +280,7 @@ void Scene::add_satellite(Tle tle)
         catch(DecayedException e)
         {
             cout << "satellite has decayed" << endl;
-            apiObj.norad_tle_request("invalid_norad");
+            apiObj.norad_omm_request("invalid_norad");
             satellites.pop_back();
         }
     }
@@ -291,11 +291,11 @@ void Scene::add_satellite(Tle tle)
 
 }
 
-void Scene::update_tles()
+void Scene::update_orbital_data()
 {
     for(auto& sat : satellites)
     {
-        sat->update_tle_request();
+        sat->request_omm_update();
     }
 }
 
@@ -306,7 +306,7 @@ void Scene::add_observer(double lat, double longt, std::string name)
 
 void Scene::render_scene(Camera& camera, ImGuiIO& io, float deltaTime)
 {
-    vector<Tle> newTleData = apiObj.get_tle_data_queue();
+    vector<OmmRecord> newOmmData = apiObj.get_omm_data_queue();
 
     imgui(io, deltaTime);
 
@@ -315,9 +315,9 @@ void Scene::render_scene(Camera& camera, ImGuiIO& io, float deltaTime)
     earth.Draw(camera, drawTime);
     sun.Draw(camera, drawTime);
 
-    for(auto tle : newTleData)
+    for(const auto& omm : newOmmData)
     {
-        add_satellite(tle);
+        add_satellite(omm);
     }
 
     for (auto& sat : satellites)
@@ -508,7 +508,7 @@ void Scene::imgui(ImGuiIO& io, float deltaTime)
         if (ImGui::Button("Add Satellite"))// Buttons return true when clicked (most widgets return true when edited/activated)
         {
             std::string norad_input = noradBuf;
-            apiObj.norad_tle_request(norad_input);
+            apiObj.norad_omm_request(norad_input);
             noradBuf[0] = '\0';
         }
         ImGui::Checkbox("Show orbits", &drawOrbits);
@@ -558,23 +558,31 @@ void Scene::imgui(ImGuiIO& io, float deltaTime)
         ImGui::Separator();
 
         ImGui::Text("Satellites");
-        if(ImGui::Button("Update TLE's"))
+        if(ImGui::Button("Update Orbital Data"))
         {
-            update_tles();
-            cout << "updating tle" << endl;
+            update_orbital_data();
+            cout << "updating orbital data" << endl;
         }
         std::vector<int> sat_idxs_to_remove;
         for (int i = 0; i < satellites.size(); i++)
         {
             auto &sat = satellites[i];
             bool keep_sat = true;
-            if(ImGui::CollapsingHeader(sat->sat_tle.Name().c_str(), &keep_sat))
+            if(ImGui::CollapsingHeader(sat->get_name().c_str(), &keep_sat))
             {
                 ImGui::PushID(i);
-                if(ImGui::TreeNode("Tle"))
+                if(ImGui::TreeNode("Orbital elements (OMM)"))
                 {
-                    //ImGui::Text("Satellite TLE:");
-                    ImGui::Text("%s", sat->sat_tle.ToString().c_str());
+                    const OmmRecord& omm = sat->sat_omm;
+                    ImGui::Text("NORAD ID:      %lld", static_cast<long long>(omm.noradCatId));
+                    ImGui::Text("Epoch (UTC):   %s", omm.epoch.c_str());
+                    ImGui::Text("Inclination:   %.4f deg", omm.inclination);
+                    ImGui::Text("RAAN:          %.4f deg", omm.raOfAscNode);
+                    ImGui::Text("Eccentricity:  %.7f", omm.eccentricity);
+                    ImGui::Text("Arg. perigee:  %.4f deg", omm.argOfPericenter);
+                    ImGui::Text("Mean anomaly:  %.4f deg", omm.meanAnomaly);
+                    ImGui::Text("Mean motion:   %.8f rev/day", omm.meanMotion);
+                    ImGui::Text("B*:            %.5e", omm.bstar);
                     ImGui::TreePop();
                 }
                 ImGui::PopID();

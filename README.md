@@ -1,17 +1,17 @@
 # Satellite Viewer
-A 3D satellite viewer built with C++ and OpenGL. It shows satellites orbiting the Earth in real time and predicts their future positions from TLE data using the SGP4 propagation model.
+A 3D satellite viewer built with C++ and OpenGL. It shows satellites orbiting the Earth in real time and predicts their future positions from orbital element data (OMM) using the SGP4 propagation model.
 
 <img width="1792" height="1120" alt="Satellite Viewer screenshot" src="https://github.com/user-attachments/assets/3dd7752a-dafd-4c8e-8da4-bbe2923d23d0" />
 
 ## Features
-- Display satellites orbiting the Earth in real time, and predict their future orbital positions using TLE data with the SGP4 propagation model.
+- Display satellites orbiting the Earth in real time, and predict their future orbital positions using OMM orbital element data with the SGP4 propagation model. Six-digit (and longer) NORAD catalog numbers are supported.
 - Add multiple satellites by NORAD ID.
 - Add multiple observers by longitude and latitude. Each observer displays viewing angles to the visible satellites in the scene.
 - Save and load different scenes of satellites and observers.
 - Runs on **Windows** and **macOS**.
 
 ## Setup
-The app builds with CMake. External libraries (GLFW, libcurl and curlpp) come from [vcpkg](https://vcpkg.io), or from Homebrew on macOS. libsgp4 is downloaded and built automatically. Everything else is included in `dependencies/`.
+The app builds with CMake. External libraries (GLFW, libcurl and curlpp) come from [vcpkg](https://vcpkg.io), or from Homebrew on macOS. libsgp4 is downloaded, patched (see `cmake/patches/`) and built automatically. Everything else is included in `dependencies/`.
 
 ### 1. Get the code
 Dear ImGui is a git submodule, so clone with `--recursive`:
@@ -43,7 +43,7 @@ brew install cmake ninja glfw curlpp pkg-config
 To use vcpkg instead of Homebrew libraries, install vcpkg the same way as on Windows (`./bootstrap-vcpkg.sh`), set `VCPKG_ROOT`, and use the `mac` preset below.
 
 ### 3. Add your Space-Track login
-Satellite data (TLEs) is downloaded from [Space-Track.org](https://www.space-track.org), which needs a free account. Copy `.env.example` to `.env` in the repository root and fill in your login:
+Satellite data (OMM orbital elements) is downloaded from [Space-Track.org](https://www.space-track.org), which needs a free account. Copy `.env.example` to `.env` in the repository root and fill in your login:
 ```
 SPACETRACK_USERNAME=your-email@example.com
 SPACETRACK_PASSWORD=your-password
@@ -85,7 +85,13 @@ Run the app **from the repository root**. It loads `resources/`, `.env` and `sav
 ```
 Or build and run in one step: `cmake --build --preset <preset> --target run`.
 
-Saved scenes are written to `save_files/scene_saves.json`. The folder is part of the repo, but your saves are gitignored.
+Saved scenes are written to `save_files/scene_saves.json`. The folder is part of the repo, but your saves are gitignored. Satellites are saved as OMM elements; saves from older versions, which stored TLE lines, still load.
+
+To check the OMM code against libsgp4's TLE code (no network needed), build and run `omm_check`:
+```sh
+cmake --build --preset <preset> --target omm_check
+./build/<preset>/omm_check                  # .\build\windows\omm_check.exe on Windows
+```
 
 ## Using the app
 - **Camera:** `W`/`S` and `A`/`D` orbit around the Earth; `Space` / `Left Shift` zoom in / out.
@@ -94,12 +100,13 @@ Saved scenes are written to `save_files/scene_saves.json`. The folder is part of
   - Add a satellite by its NORAD ID (e.g. `25544` for the ISS) and toggle orbit lines.
   - Add an observer by name, latitude and longitude.
   - Use play/pause, the speed multiplier and the time slider to move the simulation through time.
-  - Use "Update TLE's" to refresh the satellite data.
+  - Use "Update Orbital Data" to download the newest elements for every satellite in the scene. Each satellite's "Orbital elements (OMM)" section shows the values it is using.
   - Save, load or reset scenes.
 
 ## Troubleshooting
 - **"Dear ImGui submodule is missing"**: run `git submodule update --init --recursive`.
 - **`cmake` is not recognized (Windows)**: you're in a normal terminal. Open Developer PowerShell for VS, or load the developer shell as described in [Build](#4-build).
+- **`libsgp4-omm-elements.patch could not be applied`**: the downloaded libsgp4 source was changed by hand. Delete `build/<preset>/_deps/sgp4-*` and configure again.
 - **CMake can't find vcpkg / `VCPKG_ROOT`**: set the environment variable and open a new terminal.
 - **`Could not open .env` / credentials not found**: make sure `.env` is in the repository root and the app is started from there.
 - **Black screen or missing Earth texture**: the app wasn't started from the repository root.

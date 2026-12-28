@@ -66,7 +66,7 @@ public:
     Scene();
     Scene(DateTime time, vector<shared_ptr<Satellite>> sats, vector<shared_ptr<SatObserver>> obvs);
 
-    void add_satellite(Tle tle);
+    void add_satellite(const OmmRecord& omm);
     void add_observer(double lat, double longt, std::string name);
     vector<shared_ptr<Satellite>> get_satellites();
     vector<shared_ptr<SatObserver>> get_observers();
@@ -81,5 +81,5 @@ public:
     vector<observerData> get_observer_data();
     json get_json_save_file();
     bool read_saved_scenes(vector<sceneData>& scenes, string& error);
-    void update_tles();
+    void update_orbital_data();
 };

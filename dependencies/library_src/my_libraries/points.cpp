@@ -148,32 +148,35 @@ const double DEG2RAD = M_PI / 180.0;
 const int numPointsOrbit = 50;  //number of points each orbit line is made up of
 
 
-Satellite::Satellite(Tle data) : 
-sat_tle(data), 
-sgp4(SGP4(data)), 
+Satellite::Satellite(const OmmRecord& data) :
+sat_omm(data),
+orbital_elements(to_orbital_elements(sat_omm)),
+sgp4(orbital_elements),
 sat_instance({glm::vec3(0.0), sat_size}),
 sat_point(sat_instance, satColor),
-orbit(orbit_dummy_points(), satColor),
-orbital_elements(data)
+orbit(orbit_dummy_points(), satColor)
 {
 }
 
 Satellite::Satellite(satelliteData data) :
-sat_tle(Tle(data.name, data.tleLine1, data.tleLine2)),
-sgp4(SGP4(sat_tle)), 
-sat_instance({glm::vec3(0.0), sat_size}),
-sat_point(sat_instance, satColor),
-orbit(orbit_dummy_points(), satColor),
-orbital_elements(sat_tle)
+Satellite(data.omm)
 {
 }
+
 void Satellite::Draw(Camera& myCamera, DateTime time, bool show_orbits)
 {
-    vector<Tle> new_tle = apiObj.get_tle_data_queue();
-    if(!new_tle.empty())
+    vector<OmmRecord> new_omm = apiObj.get_omm_data_queue();
+    if(!new_omm.empty())
     {
-        update_tle(new_tle[0]);
-        new_tle.clear();
+        try
+        {
+            update_omm(new_omm.back());
+        }
+        catch(const std::exception& e)
+        {
+            // Keep the current elements if the refreshed ones are unusable.
+            std::cerr << "Could not update " << get_name() << ": " << e.what() << "\n";
+        }
     }
     //updates sat instance to draw with the time provided
     Eci eci = get_eci_coord(time);
@@ -266,24 +269,32 @@ Eci Satellite::get_eci_coord(DateTime eci_time)
 
 satelliteData Satellite::get_sat_data()
 {
-    return {sat_tle.Name(), sat_tle.Line1(), sat_tle.Line2()};
+    return {sat_omm.objectName, sat_omm};
+}
+
+std::string Satellite::get_name() const
+{
+    return sat_omm.objectName;
 }
 
 std::string Satellite::get_norad()
 {
-    return std::to_string(sat_tle.NoradNumber());
+    return std::to_string(sat_omm.noradCatId);
 }
 
-void Satellite::update_tle_request()
+void Satellite::request_omm_update()
 {
-    apiObj.norad_tle_request(get_norad());
+    apiObj.norad_omm_request(get_norad());
 }
 
-void Satellite::update_tle(Tle newTle)
+void Satellite::update_omm(const OmmRecord& newOmm)
 {
-    sat_tle = Tle(newTle);
-    sgp4 = SGP4(sat_tle);
-    orbital_elements = OrbitalElements(sat_tle);
+    // Build everything first, so a bad record leaves the satellite unchanged.
+    OrbitalElements newElements = to_orbital_elements(newOmm);
+    SGP4 newSgp4(newElements);
+    sat_omm = newOmm;
+    orbital_elements = newElements;
+    sgp4 = newSgp4;
 }
 
 
@@ -360,7 +371,7 @@ std::vector<observableSat> SatObserver::get_observable_sats(std::vector<std::sha
         CoordTopocentric topoCoord = obsv.GetLookAngle(sat->get_eci_coord(time));
         if(topoCoord.elevation >= 0.0)
         {
-            returnVec.push_back({sat->sat_tle.Name(), topoCoord});
+            returnVec.push_back({sat->get_name(), topoCoord});
         }   
     }
     return returnVec;
@@ -384,18 +395,4 @@ void from_json(const json& j, observerData& o)
     j.at("longitude").get_to(o.longitude);
 }
 
-void to_json(json& j, const satelliteData& s)
-{
-    j = json{
-        {"satName", s.name},
-        {"tleLine1", s.tleLine1},
-        {"tleLine2", s.tleLine2}
-    };
-}
-
-void from_json(const json&j, satelliteData& s)
-{
-    j.at("satName").get_to(s.name);
-    j.at("tleLine1").get_to(s.tleLine1);
-    j.at("tleLine2").get_to(s.tleLine2);
-}
+// satelliteData's to_json/from_json are in omm.cpp.

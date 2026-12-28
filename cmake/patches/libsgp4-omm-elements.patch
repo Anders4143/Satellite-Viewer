@@ -1,0 +1,125 @@
+diff --git a/libsgp4/OrbitalElements.cc b/libsgp4/OrbitalElements.cc
+index 7e85720..1928f1a 100644
+--- a/libsgp4/OrbitalElements.cc
++++ b/libsgp4/OrbitalElements.cc
+@@ -23,18 +23,37 @@ namespace libsgp4
+ {
+ 
+ OrbitalElements::OrbitalElements(const Tle& tle)
++    : OrbitalElements(tle.MeanAnomaly(false),
++            tle.RightAscendingNode(false),
++            tle.ArgumentPerigee(false),
++            tle.Eccentricity(),
++            tle.Inclination(false),
++            tle.MeanMotion(),
++            tle.BStar(),
++            tle.Epoch())
++{
++}
++
++OrbitalElements::OrbitalElements(double mean_anomaly,
++        double ascending_node,
++        double argument_perigee,
++        double eccentricity,
++        double inclination,
++        double mean_motion,
++        double bstar,
++        const DateTime& epoch)
+ {
+     /*
+-     * extract and format tle data
++     * store the elements (mean motion converted from rev/day to rad/min)
+      */
+-    mean_anomoly_ = tle.MeanAnomaly(false);
+-    ascending_node_ = tle.RightAscendingNode(false);
+-    argument_perigee_ = tle.ArgumentPerigee(false);
+-    eccentricity_ = tle.Eccentricity();
+-    inclination_ = tle.Inclination(false);
+-    mean_motion_ = tle.MeanMotion() * kTWOPI / kMINUTES_PER_DAY;
+-    bstar_ = tle.BStar();
+-    epoch_ = tle.Epoch();
++    mean_anomoly_ = mean_anomaly;
++    ascending_node_ = ascending_node;
++    argument_perigee_ = argument_perigee;
++    eccentricity_ = eccentricity;
++    inclination_ = inclination;
++    mean_motion_ = mean_motion * kTWOPI / kMINUTES_PER_DAY;
++    bstar_ = bstar;
++    epoch_ = epoch;
+ 
+     /*
+      * recover original mean motion (xnodp) and semimajor axis (aodp)
+diff --git a/libsgp4/OrbitalElements.h b/libsgp4/OrbitalElements.h
+index 9ce389a..c39fc22 100644
+--- a/libsgp4/OrbitalElements.h
++++ b/libsgp4/OrbitalElements.h
+@@ -33,6 +33,28 @@ class OrbitalElements
+ public:
+     explicit OrbitalElements(const Tle& tle);
+ 
++    /**
++     * Build the elements from plain values instead of a TLE, e.g. from an
++     * OMM (Orbit Mean-Elements Message) record. Units match what the Tle
++     * accessors return:
++     * @param[in] mean_anomaly mean anomaly (radians)
++     * @param[in] ascending_node right ascension of the ascending node (radians)
++     * @param[in] argument_perigee argument of perigee (radians)
++     * @param[in] eccentricity eccentricity
++     * @param[in] inclination inclination (radians)
++     * @param[in] mean_motion mean motion (revolutions per day)
++     * @param[in] bstar B* drag term (1 / earth radii)
++     * @param[in] epoch epoch of the elements (UTC)
++     */
++    OrbitalElements(double mean_anomaly,
++            double ascending_node,
++            double argument_perigee,
++            double eccentricity,
++            double inclination,
++            double mean_motion,
++            double bstar,
++            const DateTime& epoch);
++
+     /*
+      * XMO
+      */
+diff --git a/libsgp4/SGP4.cc b/libsgp4/SGP4.cc
+index ecd9026..c832aa6 100644
+--- a/libsgp4/SGP4.cc
++++ b/libsgp4/SGP4.cc
+@@ -39,6 +39,13 @@ void SGP4::SetTle(const Tle& tle)
+     Initialise();
+ }
+ 
++void SGP4::SetElements(const OrbitalElements& elements)
++{
++    elements_ = elements;
++
++    Initialise();
++}
++
+ void SGP4::Initialise()
+ {
+     /*
+diff --git a/libsgp4/SGP4.h b/libsgp4/SGP4.h
+index e67aa1f..2cbd805 100644
+--- a/libsgp4/SGP4.h
++++ b/libsgp4/SGP4.h
+@@ -44,7 +44,18 @@ public:
+         Initialise();
+     }
+ 
++    /**
++     * Build the propagator from elements that did not come from a TLE,
++     * e.g. an OMM record.
++     */
++    explicit SGP4(const OrbitalElements& elements)
++        : elements_(elements)
++    {
++        Initialise();
++    }
++
+     void SetTle(const Tle& tle);
++    void SetElements(const OrbitalElements& elements);
+     Eci FindPosition(double tsince) const;
+     Eci FindPosition(const DateTime& date) const;
+ 

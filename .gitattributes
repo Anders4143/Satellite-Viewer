@@ -1,0 +1,3 @@
+# Patch files must keep their exact bytes (LF line endings) so `git apply`
+# matches the fetched source on every OS.
+*.patch -text

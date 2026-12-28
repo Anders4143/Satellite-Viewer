@@ -51,11 +51,20 @@ endif()
 # Pinned to the commit the project's headers were originally taken from.
 # SOURCE_SUBDIR points at a folder with no CMakeLists.txt so that upstream's
 # own build (examples, global warning flags) is not pulled in.
+#
+# cmake/patches/libsgp4-omm-elements.patch adds constructors that build
+# OrbitalElements and SGP4 from plain values instead of a TLE, so satellites
+# can be loaded from OMM data (which supports catalog numbers above 99999).
 # ---------------------------------------------------------------------------
 include(FetchContent)
+find_package(Git REQUIRED)
 FetchContent_Declare(sgp4
     GIT_REPOSITORY https://github.com/dnwrnr/sgp4.git
     GIT_TAG        147b1ae7cfbd5608ba78f4af29f6ba8e364e3b1b
+    PATCH_COMMAND  "${CMAKE_COMMAND}"
+                   "-DGIT_EXECUTABLE=${GIT_EXECUTABLE}"
+                   "-DPATCH_FILE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/patches/libsgp4-omm-elements.patch"
+                   -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/apply_patch.cmake"
     SOURCE_SUBDIR  do-not-build-upstream)
 FetchContent_MakeAvailable(sgp4)
 
@@ -101,6 +110,7 @@ add_executable(SatelliteViewer
     "${DEPS_SRC}/my_libraries/line.cpp"
     "${DEPS_SRC}/my_libraries/mesh.cpp"
     "${DEPS_SRC}/my_libraries/model.cpp"
+    "${DEPS_SRC}/my_libraries/omm.cpp"
     "${DEPS_SRC}/my_libraries/points.cpp"
     "${DEPS_SRC}/my_libraries/scene.cpp"
     "${DEPS_SRC}/my_libraries/sphere.cpp"
@@ -150,3 +160,25 @@ add_custom_target(run
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     USES_TERMINAL
     COMMENT "Running SatelliteViewer from the repository root")
+
+# ---------------------------------------------------------------------------
+# omm_check — a console program that checks the OMM code path against the
+# TLE path on Vallado's SGP4 verification cases. Not built by default:
+#   cmake --build --preset <preset> --target omm_check
+# Needs no network or OpenGL.
+# ---------------------------------------------------------------------------
+add_executable(omm_check EXCLUDE_FROM_ALL
+    tools/omm_check.cpp
+    "${DEPS_SRC}/my_libraries/omm.cpp")
+target_include_directories(omm_check PRIVATE "${DEPS_INC}")
+target_link_libraries(omm_check PRIVATE sgp4)
+target_compile_definitions(omm_check PRIVATE
+    "SGP4_VER_TLE=\"${sgp4_SOURCE_DIR}/SGP4-VER.TLE\"")
+if(WIN32)
+    target_compile_definitions(omm_check PRIVATE NOMINMAX)
+endif()
+if(MSVC)
+    target_compile_options(omm_check PRIVATE /W3 /utf-8 /permissive-)
+else()
+    target_compile_options(omm_check PRIVATE -Wall -Wextra)
+endif()

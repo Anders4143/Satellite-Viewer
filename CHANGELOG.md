@@ -1,13 +1,12 @@
 # Changelog
 
-All changes made to get Satellite-Viewer building and running on both **Windows** and **macOS**.
-The full list of planned work is in [`notes/cross_platform_port.md`](notes/cross_platform_port.md).
+Changes to Satellite-Viewer. Until 2026-12-28 this covered only the work to get it building and running on both **Windows** and **macOS** (planned in [`notes/cross_platform_port.md`](notes/cross_platform_port.md)). From 2026-12-28 every change is logged here.
 
 Each entry gives the change, the files it touched, and why it was needed.
 
 ---
 
-## [Unreleased] — Windows / macOS port
+## [Unreleased] — Windows / macOS port, OMM support
 
 ### 2026-12-08 — CMake build system
 
@@ -163,6 +162,62 @@ Each entry gives the change, the files it touched, and why it was needed.
 
 #### Verified
 - Builds with MSVC on Windows. Windows Application Control blocked the newly built `.exe` from starting, so the UI paths haven't been clicked through yet.
+
+### 2026-12-28 — Satellites use OMM data instead of TLEs
+
+Catalog numbers ran past 99999, so new satellites get 6-digit numbers, and the fixed-width TLE format can't hold them. OMM (CCSDS Orbit Mean-Elements Message) carries the same SGP4 mean elements, in named fields with no width limit. The SGP4 math hasn't changed; only how the elements are read in.
+
+#### Added
+- **`cmake/patches/libsgp4-omm-elements.patch`**: a patch to the pinned libsgp4 (`147b1ae`). Before it, libsgp4 could only build a satellite from two TLE text lines. The patch adds:
+  - an `OrbitalElements` constructor that takes plain values (angles in radians, mean motion in rev/day, B*, epoch);
+  - `SGP4(const OrbitalElements&)` and `SGP4::SetElements`.
+
+  The existing TLE constructor now passes its values to the new one, so both paths run exactly the same code.
+- **`cmake/apply_patch.cmake`**: applies a patch once. It skips a patch that is already applied, because CMake can rerun the patch step on an existing checkout.
+- **`.gitattributes`**: `*.patch -text`, so patch files keep LF line endings on every OS. Tested: the patch applies to both CRLF (Windows `core.autocrlf=true`) and LF checkouts.
+- **`dependencies/include/my_libraries/omm.h`, `dependencies/library_src/my_libraries/omm.cpp`** (no OpenGL):
+  - `OmmRecord` stores a satellite's elements in OMM form, with the catalog number as `int64_t`.
+  - JSON reading and writing use the OMM keyword names. Reading accepts numbers as JSON numbers (CelesTrak) or as strings (Space-Track), and rejects missing or malformed fields with a message naming the field.
+  - `parse_omm_epoch` / `format_omm_epoch` handle the epoch to the microsecond, rounding on the 7th fractional digit. Rounding carries correctly over a second, day or year boundary.
+  - `to_orbital_elements` converts a record to libsgp4's elements; `omm_from_tle` converts a TLE to a record.
+  - `satelliteData` (the scene-save form of a satellite) moved here from `points.h`.
+- **`tools/omm_check.cpp`** and the `omm_check` CMake target (built only on request, needs no network or OpenGL). It propagates each of Vallado's SGP4 verification cases (`SGP4-VER.TLE`, shipped with libsgp4) over its own time range in two ways:
+  - straight from the TLE;
+  - TLE → OMM → JSON with every number as a string, the way Space-Track sends it → OMM → SGP4.
+
+  The two results must be identical. It also checks:
+  - 6- and 9-digit catalog numbers;
+  - reading old TLE saves;
+  - epoch parsing edge cases;
+  - that bad records are rejected.
+
+#### Changed
+- **`ApiHandler.h/.cpp`**:
+  - The Space-Track `gp` query (now with an explicit `/format/json/`) is read into an `OmmRecord` from its OMM fields, not from `TLE_LINE0/1/2`.
+  - The queue holds `OmmRecord`s.
+  - An empty reply is now an error rather than a crash risk, and failures are logged to stderr with the reason.
+  - Renamed: `norad_tle_request` → `norad_omm_request`, `get_tle_data_queue` → `get_omm_data_queue`, `get_tle_from_request` → `get_omm_from_request`.
+- **`points.h/.cpp`**:
+  - `Satellite` holds an `OmmRecord` (`sat_omm`) instead of a `Tle` (`sat_tle`), and builds `OrbitalElements` and `SGP4` from it. The members were reordered so that each is built after what it depends on.
+  - New `get_name()`.
+  - `update_tle` → `update_omm`, which builds the new elements before replacing the old ones, so a bad refresh leaves the satellite unchanged (logged to stderr). `update_tle_request` → `request_omm_update`.
+- **Scene saves**:
+  - Satellites are saved as `{"satName", "omm": {...}}`.
+  - Saves written before this change (`{"satName", "tleLine1", "tleLine2"}`) still load, converted through `omm_from_tle`.
+  - Names from old saves drop Space-Track's `"0 "` TLE line-0 prefix, matching the `OBJECT_NAME` that new downloads use.
+  - Older builds of the app can't read the new save format.
+- **`scene.h/.cpp`**:
+  - `add_satellite` takes an `OmmRecord`.
+  - `update_tles` → `update_orbital_data`, and the button "Update TLE's" is now "Update Orbital Data".
+  - Each satellite's "Tle" section is now "Orbital elements (OMM)", listing NORAD ID, epoch, inclination, RAAN, eccentricity, argument of perigee, mean anomaly, mean motion and B*.
+- **`CMakeLists.txt`**: applies the libsgp4 patch through `FetchContent` `PATCH_COMMAND` (and finds Git for it), adds `omm.cpp` to the app, and adds the `omm_check` target.
+- **`README.md`, `CLAUDE.md`**: describe OMM, the patch and `omm_check`.
+- **`CLAUDE.md`, this file**: every change is now logged here, not only port changes.
+
+#### Verified
+- Windows (MSVC): configure applied the patch to the existing, unpatched libsgp4 checkout. The app and `omm_check` build without new warnings.
+- `omm_check` passes. 33 verification cases, 659 positions: the TLE and OMM paths agree **exactly** (0 km, 0 km/s difference), including the cases where SGP4 throws partway through (decay). A deliberately planted unit bug (inclination in radians instead of degrees) made it fail, so the comparison does detect errors.
+- The app starts and logs in to Space-Track. **Not yet checked:** adding a satellite through the UI with live Space-Track data, loading a pre-OMM save, and the macOS build.
 
 #### Known issues (still to fix)
 - The app only finds `resources/`, `.env` and `save_files/` when it is run from the repo root (§3.5).
