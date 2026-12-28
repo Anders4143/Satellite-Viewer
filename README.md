@@ -57,10 +57,28 @@ SPACETRACK_PASSWORD=your-password
 | macOS (Homebrew) | `cmake --preset mac-brew` then `cmake --build --preset mac-brew` |
 | macOS (vcpkg) | `cmake --preset mac` then `cmake --build --preset mac` |
 
-On Windows, run these from **Developer PowerShell for VS** (Start menu), or from Visual Studio / VS Code with the CMake Tools extension, so the compiler is on the PATH. The first build takes several minutes while vcpkg compiles the libraries; later builds are fast. Output goes to `build/<preset>/`.
+On Windows, `cmake`, the MSVC compiler and Ninja come with the Build Tools and are only on the PATH in a **Visual Studio developer shell**. In a normal terminal you'll get `cmake : The term 'cmake' is not recognized`. Use one of these:
+- Open **Developer PowerShell for VS** from the Start menu, then `cd` to the repository.
+- Or load the developer environment into the terminal you already have open (you stay in the same folder):
+  ```powershell
+  & "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+  ```
+  The `18` is the Visual Studio version; change it if yours is different. To make this a one-word `devshell` command, put it in a function in your PowerShell profile (`notepad $PROFILE`):
+  ```powershell
+  function devshell {
+      $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+      $env:PATH = "$(Split-Path $vswhere);$env:PATH"
+      $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+      & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+  }
+  ```
+  If the profile doesn't load ("running scripts is disabled on this system"), run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+- Or build from Visual Studio, or from VS Code with the CMake Tools extension.
+
+The first build takes several minutes while vcpkg compiles the libraries; later builds are fast. Output goes to `build/<preset>/`.
 
 ### 5. Run
-Run the app **from the repository root**. It loads `resources/`, `.env` and `save_files/` from the current folder.
+Run the app **from the repository root**. It loads `resources/`, `.env` and `save_files/` from the current folder. Running the `.exe` itself works from any terminal; only building needs the developer shell.
 ```sh
 .\build\windows\SatelliteViewer.exe        # Windows
 ./build/mac-brew/SatelliteViewer           # macOS
@@ -81,6 +99,7 @@ Saved scenes are written to `save_files/scene_saves.json`. The folder is part of
 
 ## Troubleshooting
 - **"Dear ImGui submodule is missing"**: run `git submodule update --init --recursive`.
+- **`cmake` is not recognized (Windows)**: you're in a normal terminal. Open Developer PowerShell for VS, or load the developer shell as described in [Build](#4-build).
 - **CMake can't find vcpkg / `VCPKG_ROOT`**: set the environment variable and open a new terminal.
 - **`Could not open .env` / credentials not found**: make sure `.env` is in the repository root and the app is started from there.
 - **Black screen or missing Earth texture**: the app wasn't started from the repository root.

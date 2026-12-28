@@ -17,7 +17,9 @@ The build uses CMake (`CMakeLists.txt`, `CMakePresets.json`, `vcpkg.json`). The 
 ```sh
 git submodule update --init --recursive          # Dear ImGui is a submodule at dependencies/include/imgui
 
-# Windows (Developer PowerShell, VCPKG_ROOT set)
+# Windows (VCPKG_ROOT set). cmake/cl/ninja are only on PATH in a VS developer shell:
+# use "Developer PowerShell for VS", run `devshell` (user's profile function), or
+# & "<VS>\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
 cmake --preset windows && cmake --build --preset windows
 cmake --build --preset windows --target run       # runs from the repo root
 

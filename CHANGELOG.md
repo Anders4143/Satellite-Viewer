@@ -135,5 +135,18 @@ Each entry gives the change, the files it touched, and why it was needed.
 #### Verified
 - `mac-brew` configures, compiles and links on an Intel Mac with AppleClang 17. The app ran from the repo root for 12 s, logged in to Space-Track and printed no shader or texture errors. The user confirmed that the scene renders correctly and that adding a satellite and saving/loading scenes work on macOS. The `mac` (vcpkg) preset is untested.
 
+### 2026-12-28 — Windows rebuild after the macOS fix; building outside the developer shell
+
+#### Verified
+- The `windows` preset still configures, builds and runs on Windows with the macOS curlpp change (commit `623f815`). The app ran from the repo root and logged in to Space-Track.
+
+#### Changed
+- **`README.md`**: the Windows build steps now explain that `cmake`, `cl` and Ninja are only on the PATH in a Visual Studio developer shell, which is why a normal terminal reports `cmake` as not recognized. They give three ways to get one: the Start-menu shortcut, running `Launch-VsDevShell.ps1` in the terminal you already have open, or a `devshell` function in the PowerShell profile (plus the `RemoteSigned` execution policy that the profile needs to load). Added a matching Troubleshooting entry, and a note that running the `.exe` works from any terminal.
+- **`CLAUDE.md`**: the Windows build note mentions `devshell` / `Launch-VsDevShell.ps1`.
+
+#### Development environment (this Windows PC, not part of the repo)
+- Added a `devshell` function to the user's PowerShell profile (`Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1`). It finds the Build Tools with `vswhere` and loads the x64 developer environment without changing folder.
+- Set the CurrentUser execution policy to `RemoteSigned` so that the profile loads.
+
 #### Known issues (still to fix)
 - The app only finds `resources/`, `.env` and `save_files/` when it is run from the repo root (§3.5).
