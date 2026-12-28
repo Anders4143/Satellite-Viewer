@@ -27,7 +27,7 @@ using namespace std;
 using namespace libsgp4;
 
 std::vector<PointInstance> createStars(int amount, float size_max, float radius);
-void save_scene_error(string& error);
+void scene_error_popup(const char* popupId, string& error);
 
 struct sceneData 
 {
@@ -59,6 +59,10 @@ public:
     vector<shared_ptr<Satellite>> satellites;
     vector<shared_ptr<SatObserver>> observers;
 
+    // Saved scenes shown in the Load window; read once when it's opened.
+    vector<sceneData> savedScenes;
+    string loadError;
+
     Scene();
     Scene(DateTime time, vector<shared_ptr<Satellite>> sats, vector<shared_ptr<SatObserver>> obvs);
 
@@ -76,5 +80,6 @@ public:
     vector<satelliteData> get_sat_data();
     vector<observerData> get_observer_data();
     json get_json_save_file();
+    bool read_saved_scenes(vector<sceneData>& scenes, string& error);
     void update_tles();
 };

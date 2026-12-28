@@ -148,5 +148,21 @@ Each entry gives the change, the files it touched, and why it was needed.
 - Added a `devshell` function to the user's PowerShell profile (`Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1`). It finds the Build Tools with `vswhere` and loads the x64 developer environment without changing folder.
 - Set the CurrentUser execution policy to `RemoteSigned` so that the profile loads.
 
+### 2026-12-28 — Loading scenes handles a missing or empty save file
+
+#### Fixed
+- **`scene.cpp`, `scene.h`**: clicking "Load Scene" when no scene had been saved (`save_files/scene_saves.json` missing) crashed the app, because the null JSON was converted to `vector<sceneData>` and threw an uncaught exception. The new `Scene::read_saved_scenes` reads the file once, when "Load Scene" is clicked. It shows a "Load Scene Error" popup instead of opening the Load window when:
+  - the file is missing, empty or holds no scenes ("No saved scenes yet…");
+  - the file can't be opened or isn't valid JSON (damaged);
+  - none of its entries can be read. If only some can't, those are skipped and logged to stderr.
+- A scene that fails while loading (for example a hand-edited save with a bad TLE) now shows an error and leaves an empty scene, instead of crashing.
+
+#### Changed
+- The Load window no longer re-reads and re-parses the save file every frame while it's open.
+- `save_scene_error` became `scene_error_popup(popupId, error)`, so the save and load errors share one popup. It uses `TextUnformatted`, because messages contain file paths and exception text that `ImGui::Text` would read as format strings.
+
+#### Verified
+- Builds with MSVC on Windows. Windows Application Control blocked the newly built `.exe` from starting, so the UI paths haven't been clicked through yet.
+
 #### Known issues (still to fix)
 - The app only finds `resources/`, `.env` and `save_files/` when it is run from the repo root (§3.5).

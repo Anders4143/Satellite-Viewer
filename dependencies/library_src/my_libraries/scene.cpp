@@ -111,6 +111,80 @@ json Scene::get_json_save_file()
     return Scenes;
 }
 
+// Reads every saved scene into `scenes`. Returns false and sets `error` to a
+// message for the UI when there is nothing to load or the save file is unreadable.
+bool Scene::read_saved_scenes(vector<sceneData>& scenes, string& error)
+{
+    const std::filesystem::path fileName = "save_files/scene_saves.json";
+    scenes.clear();
+
+    std::error_code ec;
+    if(!std::filesystem::exists(fileName, ec))
+    {
+        error = "-No saved scenes yet. Use \"Save Scene\" to save one first.\n";
+        return false;
+    }
+
+    ifstream inSaveFile(fileName);
+    if(!inSaveFile.is_open())
+    {
+        error = "-Could not open " + fileName.string() + "\n";
+        return false;
+    }
+
+    json Scenes;
+    try
+    {
+        inSaveFile >> Scenes;
+    }
+    catch(const std::exception& e)
+    {
+        // An empty file (e.g. saving was interrupted) also ends up here.
+        if(std::filesystem::file_size(fileName, ec) == 0)
+        {
+            error = "-No saved scenes yet. Use \"Save Scene\" to save one first.\n";
+        }
+        else
+        {
+            std::cerr << "Error parsing " << fileName.string() << ": " << e.what() << "\n";
+            error = "-The save file is damaged and could not be read:\n " + fileName.string() + "\n";
+        }
+        return false;
+    }
+
+    if(!Scenes.is_array() || Scenes.empty())
+    {
+        error = "-No saved scenes yet. Use \"Save Scene\" to save one first.\n";
+        return false;
+    }
+
+    // Load whatever entries are valid; skip and report any that aren't.
+    int skipped = 0;
+    for(auto& entry : Scenes)
+    {
+        try
+        {
+            scenes.push_back(entry.get<sceneData>());
+        }
+        catch(const std::exception& e)
+        {
+            std::cerr << "Skipping invalid saved scene: " << e.what() << "\n";
+            skipped++;
+        }
+    }
+
+    if(scenes.empty())
+    {
+        error = "-None of the saved scenes could be read. The save file may be damaged.\n";
+        return false;
+    }
+    if(skipped > 0)
+    {
+        std::cerr << skipped << " saved scene(s) could not be read and were skipped.\n";
+    }
+    return true;
+}
+
 // Saves the current scene under `name`. On failure returns false and sets
 // `error` to a message for the UI (duplicate name, or the file can't be written).
 bool Scene::save_scene(string name, string& error)
@@ -295,8 +369,18 @@ void Scene::imgui(ImGuiIO& io, float deltaTime)
         ImGui::SameLine();
         if (ImGui::Button("Load Scene"))
         {
-            ImGui::OpenPopup("Load Window");
+            string read_error;
+            if(read_saved_scenes(savedScenes, read_error))
+            {
+                ImGui::OpenPopup("Load Window");
+            }
+            else
+            {
+                loadError += read_error;
+                ImGui::OpenPopup("Load Scene Error");
+            }
         }
+        scene_error_popup("Load Scene Error", loadError);
         ImGui::Separator();
 
 
@@ -593,7 +677,7 @@ void Scene::imgui(ImGuiIO& io, float deltaTime)
                 //ImGui::CloseCurrentPopup();
             }
 
-            save_scene_error(error_msg);
+            scene_error_popup("Save Scene Error", error_msg);
             ImGui::EndPopup();
         }
 
@@ -602,9 +686,9 @@ void Scene::imgui(ImGuiIO& io, float deltaTime)
         bool unused_open = true;
         if(ImGui::BeginPopupModal("Load Window", &unused_open))
         {
-            json json_scenes = get_json_save_file();
-            vector<sceneData> scenes = json_scenes.get<vector<sceneData>>();
-            for(auto& scene : scenes)
+            static string load_scene_error;
+            bool open_load_error = false;
+            for(auto& scene : savedScenes)
             {
                 ImGui::PushID(scene.name.c_str());
                 if(ImGui::CollapsingHeader(scene.name.c_str()))
@@ -635,12 +719,29 @@ void Scene::imgui(ImGuiIO& io, float deltaTime)
                     ImGui::SetCursorPosX(15.0);
                     if(ImGui::Button("Load"))
                     {
-                        load_scene(scene);
-                        ImGui::CloseCurrentPopup();
+                        try
+                        {
+                            load_scene(scene);
+                            ImGui::CloseCurrentPopup();
+                        }
+                        catch(const std::exception& e)
+                        {
+                            // e.g. a hand-edited save with a bad TLE
+                            std::cerr << "Error loading scene: " << e.what() << "\n";
+                            clear_scene();
+                            load_scene_error += "-Scene \"" + scene.name + "\" could not be loaded:\n " + e.what() + "\n";
+                            open_load_error = true;
+                        }
                     }
                 }
                 ImGui::PopID();
             }
+            // Opened outside PushID so the id matches the popup below.
+            if(open_load_error)
+            {
+                ImGui::OpenPopup("Load Scene Error");
+            }
+            scene_error_popup("Load Scene Error", load_scene_error);
             ImGui::EndPopup();
         }
         //end of popup modal definitions
@@ -652,13 +753,15 @@ void Scene::imgui(ImGuiIO& io, float deltaTime)
     }
 }
 
-void save_scene_error(string& error)
+// Modal that shows `error` under the popup id `popupId`; open it with
+// ImGui::OpenPopup(popupId) at the same ID-stack level. "Ok" clears the message.
+void scene_error_popup(const char* popupId, string& error)
 {
     ImVec2 center = ImGui::GetMainViewport()->GetCenter();
     ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5, 0.50));
-    if(ImGui::BeginPopupModal("Save Scene Error", NULL, ImGuiWindowFlags_AlwaysAutoResize))
+    if(ImGui::BeginPopupModal(popupId, NULL, ImGuiWindowFlags_AlwaysAutoResize))
     {
-        ImGui::Text(error.c_str());
+        ImGui::TextUnformatted(error.c_str());
         if(ImGui::Button("Ok"))
         {
             ImGui::CloseCurrentPopup();
