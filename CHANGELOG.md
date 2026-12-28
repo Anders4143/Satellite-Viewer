@@ -217,7 +217,8 @@ Catalog numbers ran past 99999, so new satellites get 6-digit numbers, and the f
 #### Verified
 - Windows (MSVC): configure applied the patch to the existing, unpatched libsgp4 checkout. The app and `omm_check` build without new warnings.
 - `omm_check` passes. 33 verification cases, 659 positions: the TLE and OMM paths agree **exactly** (0 km, 0 km/s difference), including the cases where SGP4 throws partway through (decay). A deliberately planted unit bug (inclination in radians instead of degrees) made it fail, so the comparison does detect errors.
-- The app starts and logs in to Space-Track. **Not yet checked:** adding a satellite through the UI with live Space-Track data, loading a pre-OMM save, and the macOS build.
+- The app starts and logs in to Space-Track. The user confirmed on Windows that, with live Space-Track data, adding the ISS (25544), viewing its "Orbital elements (OMM)" section, "Update Orbital Data", and saving and loading a scene all work.
+- **Not yet checked:** loading a pre-OMM save, and the macOS build (development continues on Windows for now).
 
 #### Known issues (still to fix)
 - The app only finds `resources/`, `.env` and `save_files/` when it is run from the repo root (§3.5).
