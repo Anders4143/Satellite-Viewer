@@ -127,6 +127,13 @@ Each entry gives the change, the files it touched, and why it was needed.
 #### Verified
 - Builds with MSVC on Windows. Saving through the UI still needs a manual check.
 
+### 2026-12-28 — First successful macOS CMake build
+
+#### Fixed
+- **`CMakeLists.txt`**: `cmake --preset mac-brew` failed with `Imported target "PkgConfig::CURLPP" includes non-existent path "include"`. Homebrew's `curlpp.pc` contains relative paths (`-Iinclude -Llib`), which CMake rejects. When there is no curlpp CMake config, the header and library are now located with `find_path` / `find_library` instead of `pkg-config`. Windows is unaffected, because vcpkg provides a CMake config.
+
+#### Verified
+- `mac-brew` configures, compiles and links on an Intel Mac with AppleClang 17. The app ran from the repo root for 12 s, logged in to Space-Track and printed no shader or texture errors. The user confirmed that the scene renders correctly and that adding a satellite and saving/loading scenes work on macOS. The `mac` (vcpkg) preset is untested.
+
 #### Known issues (still to fix)
-- The CMake build hasn't been checked on macOS yet.
 - The app only finds `resources/`, `.env` and `save_files/` when it is run from the repo root (§3.5).

@@ -35,9 +35,15 @@ find_package(unofficial-curlpp CONFIG QUIET)
 if(TARGET unofficial::curlpp::curlpp)
     set(CURLPP_TARGET unofficial::curlpp::curlpp)
 else()
-    find_package(PkgConfig REQUIRED)
-    pkg_check_modules(CURLPP REQUIRED IMPORTED_TARGET curlpp)
-    set(CURLPP_TARGET PkgConfig::CURLPP)
+    # Homebrew's curlpp.pc has broken relative paths (-Iinclude -Llib), so
+    # locate the header and library directly instead of using pkg-config.
+    find_path(CURLPP_INCLUDE_DIR curlpp/cURLpp.hpp REQUIRED)
+    find_library(CURLPP_LIBRARY curlpp REQUIRED)
+    add_library(curlpp_external UNKNOWN IMPORTED)
+    set_target_properties(curlpp_external PROPERTIES
+        IMPORTED_LOCATION "${CURLPP_LIBRARY}"
+        INTERFACE_INCLUDE_DIRECTORIES "${CURLPP_INCLUDE_DIR}")
+    set(CURLPP_TARGET curlpp_external)
 endif()
 
 # ---------------------------------------------------------------------------
