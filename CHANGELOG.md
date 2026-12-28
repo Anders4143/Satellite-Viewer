@@ -41,7 +41,7 @@ Each entry gives the change, the files it touched, and why it was needed.
 - **`.gitignore`**: added `out/`, `.vs/`, `CMakeUserPresets.json`, `*.exe`, `*.pdb` and `*.ilk` (Windows and IDE build output).
 
 #### Not yet changed
-- The **`Makefile`** is kept so the existing macOS build keeps working until the CMake build has been checked on a Mac. Remove it once that's done.
+- The **`Makefile`** is kept so the existing macOS build keeps working until the CMake build has been checked on a Mac. Remove it once that's done. *(Removed 2026-12-28; see below.)*
 
 ### 2026-12-08 — Windows toolchain installed, first Windows build
 
@@ -219,6 +219,20 @@ Catalog numbers ran past 99999, so new satellites get 6-digit numbers, and the f
 - `omm_check` passes. 33 verification cases, 659 positions: the TLE and OMM paths agree **exactly** (0 km, 0 km/s difference), including the cases where SGP4 throws partway through (decay). A deliberately planted unit bug (inclination in radians instead of degrees) made it fail, so the comparison does detect errors.
 - The app starts and logs in to Space-Track. The user confirmed on Windows that, with live Space-Track data, adding the ISS (25544), viewing its "Orbital elements (OMM)" section, "Update Orbital Data", and saving and loading a scene all work.
 - **Not yet checked:** loading a pre-OMM save, and the macOS build (development continues on Windows for now).
+
+### 2026-12-28 — Makefile removed
+
+#### Removed
+- **`Makefile`**: it was kept only until the CMake build had been checked on a Mac. That happened on 2026-12-28 (`mac-brew`, above). It could no longer build the project anyway:
+  - it linked an installed libsgp4 (`-lsgp4s`) without the OMM patch;
+  - it didn't compile `omm.cpp`;
+  - it still required Assimp for the unused `LearnGLModel`/`LearnGLMesh`;
+  - it only worked on macOS with Homebrew.
+- **`.gitignore`**: the `main` entry, which ignored the Makefile's output program. CMake builds into `build/`, which is still ignored.
+
+#### Changed
+- **`CLAUDE.md`**: the build section no longer says the Makefile is being kept.
+- **`notes/cross_platform_port.md`**: section 1 (build system) is marked done.
 
 #### Known issues (still to fix)
 - The app only finds `resources/`, `.env` and `save_files/` when it is run from the repo root (§3.5).

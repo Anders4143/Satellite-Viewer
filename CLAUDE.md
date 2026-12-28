@@ -12,7 +12,7 @@ A real-time satellite viewer written in C++17 and OpenGL 3.3 core. It uses GLFW,
 
 ## Build and run
 
-The build uses CMake (`CMakeLists.txt`, `CMakePresets.json`, `vcpkg.json`). The old `Makefile` (macOS/Homebrew only) is kept until the CMake build has been checked on a Mac.
+The build uses CMake (`CMakeLists.txt`, `CMakePresets.json`, `vcpkg.json`) on both Windows and macOS. The old macOS-only `Makefile` was removed on 2026-12-28.
 
 ```sh
 git submodule update --init --recursive          # Dear ImGui is a submodule at dependencies/include/imgui

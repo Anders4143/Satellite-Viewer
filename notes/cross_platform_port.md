@@ -1,8 +1,10 @@
 # Making Satellite-Viewer build and run on Windows and macOS
 
-Findings from a review of the repo (Dec 2026). Nothing here has been changed yet.
+Findings from a review of the repo (Dec 2026). Sections marked "Status" have been done; `CHANGELOG.md` records every change.
 
 ## 1. Build system (main blocker)
+
+> **Status (2026-12-28): done.** CMake builds on Windows and was checked on macOS (`mac-brew`), and the `Makefile` has been removed. The notes below are the original analysis.
 
 The `Makefile` only works on macOS:
 
