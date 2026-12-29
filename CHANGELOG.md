@@ -234,5 +234,22 @@ Catalog numbers ran past 99999, so new satellites get 6-digit numbers, and the f
 - **`CLAUDE.md`**: the build section no longer says the Makefile is being kept.
 - **`notes/cross_platform_port.md`**: section 1 (build system) is marked done.
 
+### 2026-12-28 — Unused files removed
+
+#### Removed
+- **`.DS_Store`** (6 files: the repo root, `dependencies/`, `dependencies/include/`, `dependencies/include/Eigen/`, `dependencies/include/Eigen/src/`, `dependencies/library_src/`). These are macOS Finder metadata, not project files. This finishes the housekeeping step in `notes/cross_platform_port.md`.
+- **`dependencies/include/my_libraries/LearnGLModel.h`, `LearnGLMesh.h`, `dependencies/library_src/my_libraries/LearnGLModel.cpp`, `LearnGLMesh.cpp`**: unused, and the only code that needed Assimp. The CMake build already skipped them. This finishes step 2 of the port plan.
+- **`dependencies/include/my_libraries/ring.h`**: an unfinished 7-line file (`class Ring : public Model` with no body) with no `.cpp`, included nowhere.
+- **`resources/textures/awesomeface.png`, `container.jpg`, `earthmap1k.jpg`** (about 580 KB): loaded nowhere. The first two are LearnOpenGL tutorial textures; the Earth now uses `EarthTexture.png`.
+
+#### Changed
+- **`.gitignore`**: added `.DS_Store`, so a Mac doesn't commit new ones.
+- **`CMakeLists.txt`**: removed the comment about leaving out LearnGLModel/LearnGLMesh.
+- **`CLAUDE.md`**: removed the note about LearnGLModel/LearnGLMesh.
+- **`notes/cross_platform_port.md`**: section 4 (housekeeping) is marked done.
+
+#### Kept on purpose
+- `arrow`, `circle` and `triangle` (and `resources/shaders/arrow.vs/.fs`) are compiled but never used. They were left in place for now.
+
 #### Known issues (still to fix)
 - The app only finds `resources/`, `.env` and `save_files/` when it is run from the repo root (§3.5).

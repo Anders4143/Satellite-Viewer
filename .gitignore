@@ -14,3 +14,6 @@ CMakeUserPresets.json
 *.exe
 *.pdb
 *.ilk
+
+# macOS Finder metadata
+.DS_Store

@@ -35,7 +35,6 @@ cmake --preset mac-brew && cmake --build --preset mac-brew   # Homebrew: glfw cu
   - GLFW, libcurl and curlpp: vcpkg or Homebrew.
   - libsgp4: downloaded by `FetchContent`, pinned to commit `147b1ae`, then patched with `cmake/patches/libsgp4-omm-elements.patch` (applied once by `cmake/apply_patch.cmake`). The patch adds `OrbitalElements` and `SGP4` constructors that take plain values, so satellites can be built from OMM. Don't bump libsgp4 casually: upstream v3 changed the API, and the patch would need redoing.
   - glad, glm, Eigen, nlohmann/json and stb_image: vendored in `dependencies/include`.
-- `LearnGLModel` and `LearnGLMesh` are deliberately left out of the build. They're unused and would pull in Assimp.
 - Space-Track login needs a `.env` file in the repo root containing `SPACETRACK_USERNAME=` and `SPACETRACK_PASSWORD=` (see `.env.example`; legacy `USERNAME=`/`PASSWORD=` keys still work). It's gitignored. `load_dotenv` returns a map instead of setting environment variables. Never read bare `USERNAME` from the environment: Windows always sets it to the Windows login name.
 
 ## Layout

@@ -94,6 +94,8 @@ On the Mac you ran `./main` from the repo root, so this worked. On Windows, Visu
 
 ## 4. Repo housekeeping
 
+> **Status (2026-12-28):** the `.DS_Store` files are deleted and ignored, and the unused `LearnGLModel`/`LearnGLMesh` code (with it, the Assimp dependency) is gone. Unused tutorial textures and the empty `ring.h` were removed too.
+
 - Delete the committed `.DS_Store` files (root, `dependencies/`, `dependencies/include/`, `Eigen/`, `Eigen/src/`, `library_src/`) and add `.DS_Store` to `.gitignore`.
 - Add to `.gitignore`: `main.exe`, `*.exe`, `*.pdb`, `*.ilk`, `out/`, `.vs/`, `build*/`, `CMakeUserPresets.json`.
 - Add a `.gitattributes` to control line endings. Your Windows git has `core.autocrlf=true`, so shaders and `.env`-style files are checked out with CRLF. GLSL tolerates that, but pinning it avoids surprises:

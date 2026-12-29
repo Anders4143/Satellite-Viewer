@@ -96,8 +96,6 @@ target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
 # ---------------------------------------------------------------------------
 # The application
 # ---------------------------------------------------------------------------
-# LearnGLModel / LearnGLMesh are intentionally left out: they are unused and
-# are the only code that needs Assimp.
 add_executable(SatelliteViewer
     src/main.cpp
     "${DEPS_SRC}/camera/camera.cpp"
